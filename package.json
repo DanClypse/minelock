@@ -1,6 +1,5 @@
 {
   "name": "minelock",
-  "version": "0.1.0",
   "description": "Deadlock movement tech for Minecraft, designed for over the shoulder third person play.",
   "license": "MIT",
   "private": true,

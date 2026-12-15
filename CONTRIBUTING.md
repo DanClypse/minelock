@@ -131,7 +131,7 @@ Each language uses its own standard formatter and linter, run by `check:project`
 
 ## Versions and releases
 
-[Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. release-please reads commit types on `main` and keeps a release PR open with the next version and `CHANGELOG.md`. Merging that PR tags the version and publishes a GitHub Release. Below 1.0.0, `feat` bumps the patch and `!` bumps the minor. The version lives in one file, named in `release-please-config.json`. Never edit it or the changelog by hand, and never move a published tag. Details: [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md).
+[Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. release-please reads commit types on `main` and keeps a release PR open with the next version and `CHANGELOG.md`. Merging that PR tags the version and publishes a GitHub Release. Below 1.0.0, `feat` bumps the patch and `!` bumps the minor. The version lives in one file: `mod_version` in `gradle.properties`, between the `x-release-please` markers, named in `release-please-config.json`. Jar names add the game version as build metadata (`minelock-fabric-0.1.0+mc26.1.2.jar`); the version inside the mod stays `0.1.0`. Each GitHub Release gets the built jar attached. Never edit the version or the changelog by hand, and never move a published tag. Details: [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md).
 
 Breaking changes include dropping a Minecraft or loader version and changing a contract: config keys, packet formats, key mapping ids or public API. Publishing to Modrinth or CurseForge happens only when the maintainer asks.
 
