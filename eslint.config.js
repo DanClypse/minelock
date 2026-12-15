@@ -22,6 +22,9 @@ export default defineConfig([
     'run/',
     '.venv/',
     '.local/',
+    // Gradle modules keep their own build output and dev run folders.
+    '**/build/',
+    '**/run/',
   ]),
   js.configs.recommended,
   jsdoc.configs['flat/recommended-error'],

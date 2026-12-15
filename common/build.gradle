@@ -1,0 +1,5 @@
+// Loader independent logic: movement core, config model, packet formats.
+// No Minecraft or loader dependency, so it compiles and tests as plain Java.
+base {
+  archivesName = "${mod_id}-common"
+}

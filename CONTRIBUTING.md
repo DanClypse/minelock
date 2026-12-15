@@ -40,18 +40,21 @@ npm install          # also installs the Git hooks in .husky/
 npm run check        # kit checks, then the project's own checks
 ```
 
-Node.js runs the shared tooling (hooks, commit checks, text style) in every project, whatever its language. VS Code: install the recommended extensions when prompted.
+Node.js runs the shared tooling (hooks, commit checks, text style) in every project, whatever its language. The mod needs JDK 25; Gradle comes through the wrapper (`gradlew`, `gradlew.bat`), and every version lives in `gradle.properties`. VS Code: install the recommended extensions when prompted.
 
 Once per repository, and again whenever `.github/required-checks.txt` changes, a maintainer runs `bash scripts/setup-github.sh` (needs the GitHub CLI, `gh auth login`). It sets squash-only merging, deletes merged branches, and adds a ruleset: PRs required, and the CI jobs listed in `.github/required-checks.txt` must pass on a branch that is up to date with `main`.
 
 ## Checks
 
-| Command                 | Runs                                                                  |
-| ----------------------- | --------------------------------------------------------------------- |
-| `npm run check`         | Everything below. CI runs it on every PR.                             |
-| `npm run check:kit`     | ESLint (JavaScript), Prettier, text style, kit tests in `tools/test/` |
-| `npm run check:project` | The stack's own build, lint and tests                                 |
-| `npm run format`        | Prettier on Markdown, JSON, YAML and JavaScript                       |
+| Command                                            | Runs                                                                          |
+| -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `npm run check`                                    | Everything below. CI runs it on every PR.                                     |
+| `npm run check:kit`                                | ESLint (JavaScript), Prettier, text style, kit tests in `tools/test/`         |
+| `npm run check:project`                            | `./gradlew check`: Spotless, javac (warnings and missing Javadoc fail), JUnit |
+| `npm run format`                                   | Prettier on Markdown, JSON, YAML and JavaScript                               |
+| `./gradlew spotlessApply`                          | Format Java                                                                   |
+| `./gradlew build`                                  | The mod jar, in `fabric/build/libs/`                                          |
+| `./gradlew :fabric:runClient`, `:fabric:runServer` | Dev client and dev server, in `fabric/run/`                                   |
 
 ## Workflow
 
@@ -124,7 +127,7 @@ Applies to code, comments, docs, commit messages, PRs and issues:
 
 ## Lint and format
 
-Each language uses its own standard formatter and linter, run by `check:project` and on staged files at commit time. For JavaScript: ESLint finds code problems and Prettier formats, joined by `eslint-config-prettier`. Do not add `eslint-plugin-prettier`: formatting is Prettier's job alone. Prettier also formats Markdown, JSON and YAML in every project.
+Each language uses its own standard formatter and linter, run by `check:project` and on staged files at commit time. For JavaScript: ESLint finds code problems and Prettier formats, joined by `eslint-config-prettier`. Do not add `eslint-plugin-prettier`: formatting is Prettier's job alone. Prettier also formats Markdown, JSON and YAML in every project. For Java: Spotless with google-java-format (2 space indent, as in `.editorconfig`), and javac with `-Xlint:all -Xdoclint:all/protected -Werror`; lint-staged formats staged `*.java` files through `scripts/gradle.mjs`.
 
 ## Versions and releases
 

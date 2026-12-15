@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "minelock",
+  "version": "${version}",
+  "name": "MineLock",
+  "description": "Movement tech from Deadlock for Minecraft, designed for over the shoulder third person play. Unofficial fan project, not affiliated with or endorsed by Valve.",
+  "authors": ["DanClypse"],
+  "contact": {
+    "homepage": "https://github.com/DanClypse/minelock",
+    "sources": "https://github.com/DanClypse/minelock",
+    "issues": "https://github.com/DanClypse/minelock/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.danclypse.minelock.fabric.MineLockFabric"],
+    "client": ["io.github.danclypse.minelock.fabric.client.MineLockFabricClient"]
+  },
+  "mixins": [
+    "minelock.mixins.json",
+    {
+      "config": "minelock.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}"
+  }
+}
