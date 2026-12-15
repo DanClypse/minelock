@@ -257,7 +257,7 @@ The GUI draws in scaled pixels. At 1080p with GUI scale 3 the screen is 360 GUI 
 Values that neither the wiki nor the data files give. Each is taken in Deadlock's sandbox, recorded at 60 frames per second or more with `cl_showpos 1` on (speed in u/s, position in u).
 
 - **M-01 Collision height.** Only needed if crouch, slide or mantle clearances disagree with the model heights in R. Stand under ceilings of known height (read z with `cl_showpos` on the floor and on the ceiling block) and find the lowest one the hero can walk under, crouch under and slide under.
-- **M-02 Speed after an air dash and gravity.** Air dash on flat ground, then fall; read speed and z each frame from the press to landing.
+- **M-02 Speed in the air.** Air dash on flat ground, then fall; then a dash jump with no keys held after takeoff; then a jump at 600 u/s or more with no keys held. Read speed and z each frame from the press to landing, and the landing point of the dash jump.
 - **M-03 Air strafing.** Jump at 300 u/s and hold a side key while turning at a steady rate; read speed each frame.
 - **M-04 Wall jump reach.** Jump toward a flat wall from rising distances; note the farthest that still allows a wall jump.
 - **M-05 Mantle reach.** Mantle onto ledges of rising height and from rising distance; note the highest and farthest that work.

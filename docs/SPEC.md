@@ -19,6 +19,7 @@ Players walk at vanilla speed and sprint automatically, without a key, at vanill
 - AC-03: Given a sprinting player, when they use an item (eat, drink, draw a bow, raise a shield), then they stop sprinting until they stop using it.
 - AC-04: Given a player with 6 food points or fewer, when they move, then they walk and never sprint, as in vanilla.
 - AC-05: Given a player who sprints 100 blocks, then they gain the same exhaustion as a vanilla player sprinting 100 blocks (10.0, within 1%).
+- AC-129: Given a player who starts or stops sprinting, then the field of view does not change.
 - AC-06: Given a crouching player on flat ground, when they move, then they move at 70% of walking speed (3.02 b/s; PARITY, crouch walk 4.75 against walk 6.8) and stop at block edges as vanilla sneaking does.
 
 ### Stamina
@@ -83,10 +84,11 @@ In the air, a dash adds speed to the current velocity, holds altitude, and is li
 
 A jump inside a window during a ground dash launches far and high for one more point.
 
-- AC-26: Given a ground dash, when the player jumps from tick 6 to tick 11 after the dash starts, then their horizontal speed is set to 0.656 b/t in the dash direction and their vertical speed to 0.595 b/t (1.417 times vanilla's jump), and 1 more point is spent (PARITY, window 0.3 to 0.55 s; 813 u/s times `s`; 425 against 300 u/s).
+- AC-26: Given a ground dash, when the player jumps on ticks 6 through 10 after the dash starts (5 ticks), then their horizontal speed is set to 0.656 b/t in the dash direction and their vertical speed to 0.595 b/t (1.417 times vanilla's jump), and 1 more point is spent (PARITY, window 0.3 to 0.55 s; 813 u/s times `s`; 425 against 300 u/s).
 - AC-27: Given a ground dash, when the player jumps before tick 6, then it is a normal jump, and no dash jump is possible for the rest of that dash.
 - AC-28: Given a ground dash that leaves the ground at a ledge, when the player jumps inside the window, then it is a dash jump and does not use the air jump.
 - AC-29: Given a dash jump on flat ground, then the player's apex is 2.33 blocks above the start, within 5%.
+- AC-126: Given a dash jump on flat ground with no keys held after takeoff, then the player lands 10.5 blocks from the takeoff point, within 10%: the launch speed held over 16 ticks of airtime, less the drag of REQ-AIR-03 (pending M-02; PARITY gives 19 m for a dash jump without saying where it is measured from).
 
 #### REQ-DASH-05: Dash slide and short dash crouch cancel
 
@@ -95,7 +97,7 @@ A jump inside a window during a ground dash launches far and high for one more p
 
 #### REQ-DASH-06: Instant air dash
 
-- AC-32: Given a player who jumps and dashes within 2 ticks of leaving the ground, then the dash ends without the slowdown of AC-17: the player keeps the dash's speed, less only normal air drag.
+- AC-32: Given a player who jumps and dashes within 2 ticks of leaving the ground, then the dash ends without the slowdown of AC-17: the player keeps the dash's speed, less only the air drag of REQ-AIR-03.
 
 ### Jumping
 
@@ -195,6 +197,13 @@ In the air near a wall, jump pushes off the wall. The push depends on the input 
 - AC-68: Given an airborne player at 0.30 b/t, when they hold a side key and turn toward it, then their path bends toward the view and their speed rises.
 - AC-69: Given the same at 0.45 b/t, then the speed gained per tick is lower than at 0.30 b/t (PARITY, air strafe weakens above 450 u/s; 0.363 b/t; values pending M-03).
 
+#### REQ-AIR-03: Speed in the air
+
+While MineLock's mechanics are on, airborne players keep their horizontal speed far better than vanilla's air friction allows.
+
+- AC-127: Given an airborne player moving at 0.38 b/t or slower with no keys held, then they lose less than 1% of their horizontal speed per tick (vanilla loses about 9%).
+- AC-128: Given an airborne player faster than 0.38 b/t, then drag rises with speed to its full strength at 0.44 b/t and above (PARITY, dash ability: drag between 12 and 14 m/s, times `s`; strength pending M-02).
+
 #### REQ-AIR-02: Bunnyhopping
 
 - AC-70: Given a player landing at 0.5 b/t, when they jump on the landing tick, then they leave the ground with at least 98% of their landing speed (raw bunnyhop).
@@ -219,15 +228,15 @@ The arc keeps Deadlock's proportions to the crosshair. Minecraft's crosshair is 
 
 #### REQ-HUD-02: Arc states
 
-| State             | Look                                                                                                                                       | Timing                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Full              | sections light grey `#B0ACAB`, full thickness                                                                                              | steady                                                                 |
-| Spending          | every section collapses to the empty track, then the full ones regrow from the outer edge, overshoot to 1.2 times the thickness and settle | collapse in 1 frame; regrow 180 ms; settled at 195 ms                  |
-| Recharging        | the lowest empty section fills from its left end in yellow `#B3A21E`; the rest of it shows the empty track                                 | as stamina refills                                                     |
-| Section completes | the section turns light grey and the next starts                                                                                           | at once                                                                |
-| Depleted          | empty track everywhere, yellow fill on the lowest section                                                                                  | until refilled                                                         |
-| Dash jump window  | the whole arc turns cyan `#44ADAC` and is drawn 1.25 times thicker, then darkens over 33 ms back to its stamina state                      | ticks 6 to 11 of a ground dash, only when 1 point is left for the jump |
-| Empty track       | black at 30% opacity, along the outer 40% of the band                                                                                      | always under the sections                                              |
+| State             | Look                                                                                                                                       | Timing                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Full              | sections light grey `#B0ACAB`, full thickness                                                                                              | steady                                                                      |
+| Spending          | every section collapses to the empty track, then the full ones regrow from the outer edge, overshoot to 1.2 times the thickness and settle | collapse in 1 frame; regrow 180 ms; settled at 195 ms                       |
+| Recharging        | the lowest empty section fills from its left end in yellow `#B3A21E`; the rest of it shows the empty track                                 | as stamina refills                                                          |
+| Section completes | the section turns light grey and the next starts                                                                                           | at once                                                                     |
+| Depleted          | empty track everywhere, yellow fill on the lowest section                                                                                  | until refilled                                                              |
+| Dash jump window  | the whole arc turns cyan `#44ADAC` and is drawn 1.25 times thicker, then darkens over 33 ms back to its stamina state                      | ticks 6 through 10 of a ground dash, only when 1 point is left for the jump |
+| Empty track       | black at 30% opacity, along the outer 40% of the band                                                                                      | always under the sections                                                   |
 
 - AC-78: Given each state above, when a client game test captures the HUD, then it matches the reviewed reference image for that state at GUI scales 1 to 4.
 - AC-79: Given a dash with less than 1 point left after it, then the arc does not turn cyan.
@@ -259,7 +268,7 @@ Mockup: [docs/mockups/camera-framing.svg](mockups/camera-framing.svg).
 
 > The over the shoulder third person camera is the primary way to play: shoulder offset, shoulder swap key, distance, collision with blocks, smoothing that never hides the player's intent, and a crosshair whose target (block or entity) matches what the player hits, with reach still measured from the player's eyes. When the camera is close, the player model fades so it never blocks the view.
 
-- AC-90: Given the over the shoulder camera at 3440x1440, Minecraft's field of view at 74, standing on flat ground with a level view, then the player model's shoulders are centered 0.26 screen heights left of the crosshair and the top of its head is 0.01 above it; at field of view 60, 0.37 left and 0.07 above; each within 0.03 screen heights (PARITY, camera framing, Deadlock 90 and 75).
+- AC-90: Given the over the shoulder camera at 3440x1440, Minecraft's field of view at 74, standing on flat ground with a level view, then the player model's shoulders are centered 0.26 screen heights left of the crosshair and the top of its head is 0.01 above it; at field of view 60, 0.37 left and 0.07 above; each within 0.03 screen heights (PARITY, camera framing, Deadlock 90 and 75; pending M-09).
 - AC-91: Given the shoulder swap key, then the player moves to the other side of the crosshair by the same offset within 6 ticks.
 - AC-92: Given a block between the player's eyes and the camera's target position, then the camera stays in front of the block and never shows the inside of a block.
 - AC-93: Given the crosshair over a block or entity within reach of the player's eyes, then the block outline and the attack or use target are what a ray from the player's eyes toward the point under the crosshair hits first; reach is measured from the eyes.
@@ -301,7 +310,7 @@ MineLock uses Deadlock's positions: dash on Left Shift, crouch and slide on Left
 | Left Shift: vanilla sneak, MineLock dash   | sneak moves to Left Ctrl with crouch, its Deadlock position                                     |
 | Left Ctrl: vanilla sprint, MineLock crouch | sprint is unbound; sprinting is automatic, and the dash key sprints on servers without MineLock |
 
-- AC-99: Given a first start with MineLock, then the bindings are as in the table above, the controls screen shows no conflict, and a message in chat says so once, with the config screen's button to restore vanilla's layout.
+- AC-99: Given a first start with MineLock and vanilla's default sneak and sprint bindings, then the bindings are as in the table above, the controls screen shows no conflict, and a message in chat says so once, with the config screen's button to restore vanilla's layout.
 - AC-100: Given the restore button, then sneak returns to Left Shift, sprint to Left Ctrl and dash to Left Alt, with no conflict.
 - AC-101: Given any MineLock action, then its key is rebindable in Minecraft's controls screen and the binding persists across restarts.
 - AC-102: Given vanilla's Sneak set to Toggle, then crouch and slide toggle too.
@@ -350,35 +359,35 @@ MineLock uses Deadlock's positions: dash on Left Shift, crouch and slide on Left
 
 Keys are contracts: renaming or removing one is a breaking change. "Lock" says whether a server can force the value on clients.
 
-| Key                                                                                                    | Side   | Default      | Range                | Lock | Page          |
-| ------------------------------------------------------------------------------------------------------ | ------ | ------------ | -------------------- | ---- | ------------- |
-| `enabled`                                                                                              | server | true         | true, false          | n/a  | Gameplay      |
-| `speedScale`                                                                                           | server | 0.635        | 0.3 to 1.5           | n/a  | Gameplay      |
-| `airJumps`                                                                                             | server | 1            | 0 to 5               | n/a  | Gameplay      |
-| `airDashes`                                                                                            | server | 1            | 0 to 5               | n/a  | Gameplay      |
-| `fallDamage`                                                                                           | server | moves        | moves, vanilla, none | n/a  | Gameplay      |
-| `sprintHunger`                                                                                         | server | true         | true, false          | n/a  | Gameplay      |
-| `mechanics.dash`, `.dashJump`, `.downDash`, `.airJump`, `.slide`, `.mantle`, `.wallJump`, `.airStrafe` | server | true         | true, false          | n/a  | Gameplay      |
-| `stamina.max`                                                                                          | server | 3            | 1 to 10              | n/a  | Stamina       |
-| `stamina.secondsPerPoint`                                                                              | server | 4.5          | 0.5 to 30            | n/a  | Stamina       |
-| `stamina.cost.dash`, `.airJump`, `.dashJump`                                                           | server | 1.0          | 0 to 3               | n/a  | Stamina       |
-| `stamina.cost.downDash`, `.wallJump`                                                                   | server | 0.5          | 0 to 3               | n/a  | Stamina       |
-| `stamina.creativeUnlimited`                                                                            | server | true         | true, false          | n/a  | Stamina       |
-| `locks`                                                                                                | server | empty        | client keys          | n/a  | n/a           |
-| `camera.enabled`                                                                                       | client | true         | true, false          | yes  | Camera        |
-| `camera.side`                                                                                          | client | right        | left, right          | yes  | Camera        |
-| `camera.offset`                                                                                        | client | pending M-09 | 0 to 2 blocks        | yes  | Camera        |
-| `camera.distance`                                                                                      | client | pending M-09 | 1 to 6 blocks        | yes  | Camera        |
-| `camera.smoothing`                                                                                     | client | 2 ticks      | 0 to 3 ticks         | yes  | Camera        |
-| `hud.arcScale`                                                                                         | client | 1.0          | 0.5 to 2.0           | yes  | Interface     |
-| `hud.arcOutline`                                                                                       | client | true         | true, false          | yes  | Interface     |
-| `hud.fadeWhenFull`                                                                                     | client | false        | true, false          | yes  | Interface     |
-| `hud.showNumber`                                                                                       | client | false        | true, false          | yes  | Interface     |
-| `fx.sounds`, `fx.particles`, `fx.cameraMotion`                                                         | client | true         | true, false          | yes  | Feedback      |
-| `a11y.shapeCues`                                                                                       | client | false        | true, false          | yes  | Accessibility |
-| `a11y.reduceCameraMotion`                                                                              | client | false        | true, false          | yes  | Accessibility |
-| `a11y.reduceShake`                                                                                     | client | false        | true, false          | yes  | Accessibility |
-| `a11y.noFovChange`                                                                                     | client | false        | true, false          | yes  | Accessibility |
+| Key                                                                                                    | Side   | Default                   | Range                | Lock | Page          |
+| ------------------------------------------------------------------------------------------------------ | ------ | ------------------------- | -------------------- | ---- | ------------- |
+| `enabled`                                                                                              | server | true                      | true, false          | n/a  | Gameplay      |
+| `speedScale`                                                                                           | server | 0.635                     | 0.3 to 1.5           | n/a  | Gameplay      |
+| `airJumps`                                                                                             | server | 1                         | 0 to 5               | n/a  | Gameplay      |
+| `airDashes`                                                                                            | server | 1                         | 0 to 5               | n/a  | Gameplay      |
+| `fallDamage`                                                                                           | server | moves                     | moves, vanilla, none | n/a  | Gameplay      |
+| `sprintHunger`                                                                                         | server | true                      | true, false          | n/a  | Gameplay      |
+| `mechanics.dash`, `.dashJump`, `.downDash`, `.airJump`, `.slide`, `.mantle`, `.wallJump`, `.airStrafe` | server | true                      | true, false          | n/a  | Gameplay      |
+| `stamina.max`                                                                                          | server | 3                         | 1 to 10              | n/a  | Stamina       |
+| `stamina.secondsPerPoint`                                                                              | server | 4.5                       | 0.5 to 30            | n/a  | Stamina       |
+| `stamina.cost.dash`, `.airJump`, `.dashJump`                                                           | server | 1.0                       | 0 to 3               | n/a  | Stamina       |
+| `stamina.cost.downDash`, `.wallJump`                                                                   | server | 0.5                       | 0 to 3               | n/a  | Stamina       |
+| `stamina.creativeUnlimited`                                                                            | server | true                      | true, false          | n/a  | Stamina       |
+| `locks`                                                                                                | server | empty                     | client keys          | n/a  | n/a           |
+| `camera.enabled`                                                                                       | client | true                      | true, false          | yes  | Camera        |
+| `camera.side`                                                                                          | client | right                     | left, right          | yes  | Camera        |
+| `camera.offset`                                                                                        | client | 0.9 blocks (pending M-09) | 0 to 2 blocks        | yes  | Camera        |
+| `camera.distance`                                                                                      | client | 2.3 blocks (pending M-09) | 1 to 6 blocks        | yes  | Camera        |
+| `camera.smoothing`                                                                                     | client | 2 ticks                   | 0 to 3 ticks         | yes  | Camera        |
+| `hud.arcScale`                                                                                         | client | 1.0                       | 0.5 to 2.0           | yes  | Interface     |
+| `hud.arcOutline`                                                                                       | client | true                      | true, false          | yes  | Interface     |
+| `hud.fadeWhenFull`                                                                                     | client | false                     | true, false          | yes  | Interface     |
+| `hud.showNumber`                                                                                       | client | false                     | true, false          | yes  | Interface     |
+| `fx.sounds`, `fx.particles`, `fx.cameraMotion`                                                         | client | true                      | true, false          | yes  | Feedback      |
+| `a11y.shapeCues`                                                                                       | client | false                     | true, false          | yes  | Accessibility |
+| `a11y.reduceCameraMotion`                                                                              | client | false                     | true, false          | yes  | Accessibility |
+| `a11y.reduceShake`                                                                                     | client | false                     | true, false          | yes  | Accessibility |
+| `a11y.noFovChange`                                                                                     | client | false                     | true, false          | yes  | Accessibility |
 
 The Controls page lists MineLock's key bindings and the restore button of AC-100.
 
@@ -411,27 +420,29 @@ The Controls page lists MineLock's key bindings and the restore button of AC-100
 
 ## Clarifications
 
-| Phrase                       | Readings                                                             | Chosen                                                                                                                                                                                         |
-| ---------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hero size against the player | hero heights vary from 1.54 to 2.16 m                                | 1 block per meter for lengths and heights (PARITY, unit conversion; median hero 1.84 m)                                                                                                        |
-| Walking and sprinting speeds | Deadlock's (6.8 and 8.4 b/s) or vanilla's (4.32 and 5.61 b/s)        | vanilla's, chosen by the owner. Every other horizontal speed and distance is Deadlock's times `s = 0.635` (vanilla walk over Deadlock walk), server option `speedScale`; times stay Deadlock's |
-| Vertical motion              | Deadlock's gravity and jump, or vanilla's                            | vanilla's gravity and jump (1.25 blocks, so one block steps work); other vertical speeds keep their ratio to Deadlock's jump of 300 u/s                                                        |
-| Ground acceleration          | Deadlock's factor 4, or vanilla's                                    | vanilla's, matching vanilla speeds                                                                                                                                                             |
-| Hunger                       | none, vanilla sprint drain, or a cost per dash                       | vanilla sprint drain, sprint blocked at 6 food points or less; dashes cost stamina only, chosen by the owner                                                                                   |
-| Key layout                   | vanilla positions or Deadlock's                                      | Deadlock's: dash on Shift, crouch on Ctrl, chosen by the owner                                                                                                                                 |
-| Fall damage                  | none, vanilla, or measured from the last move                        | measured from the last air jump, air dash, wall jump or mantle, chosen by the owner                                                                                                            |
-| Sprint direction             | forward only (vanilla) or any direction                              | any direction: Deadlock's sprint is passive                                                                                                                                                    |
-| Firing stops sprint          | attacking or using items                                             | using items (bows, food, shields); melee attacks do not                                                                                                                                        |
-| Slide threshold              | 350 u/s times `s` is 5.64 b/s, just above vanilla sprint (5.61)      | 5.5 b/s, so a sprint can slide on flat ground, as the wiki's slide from a run describes                                                                                                        |
-| Slopes                       | Minecraft has no sloped blocks                                       | a run of stairs, slabs or other steps descending in the direction of travel                                                                                                                    |
-| Mantling behind the player   | facing away from the ledge                                           | moving toward the ledge with the back key while facing away (AC-53)                                                                                                                            |
-| Hero values                  | per hero groups                                                      | the middle group and the median hero (ground dash 0.68 s, air dash 0.47 s)                                                                                                                     |
-| Sprint bonus                 | the wiki's two step ramp or the data's 1.6 m/s                       | replaced by vanilla sprint speed                                                                                                                                                               |
-| Out of stamina label         | Deadlock's wording                                                   | our own wording, "No stamina"                                                                                                                                                                  |
-| Arc size                     | fixed fraction of the screen (Deadlock) or relative to the crosshair | relative to the crosshair, as Deadlock's proportions to its crosshair, with `hud.arcScale`                                                                                                     |
-| Field of view                | Deadlock's setting against Minecraft's                               | Deadlock's 90 is Minecraft's 74 and 75 is 60 (both vertical); the camera's place changes with the field of view, as Deadlock's does (AC-90)                                                    |
-| Arc outline                  | Deadlock draws none                                                  | a dark edge by default, for snow and sky; can be turned off                                                                                                                                    |
-| Failed air jump drag penalty | in the data, units unclear                                           | left out; see Non-goals                                                                                                                                                                        |
+| Phrase                       | Readings                                                             | Chosen                                                                                                                                                                                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hero size against the player | hero heights vary from 1.54 to 2.16 m                                | 1 block per meter for lengths and heights (PARITY, unit conversion; median hero 1.84 m)                                                                                                                                                                                        |
+| Walking and sprinting speeds | Deadlock's (6.8 and 8.4 b/s) or vanilla's (4.32 and 5.61 b/s)        | vanilla's, chosen by the owner. Every other horizontal speed and distance is Deadlock's times `s = 0.635` (vanilla walk over Deadlock walk), server option `speedScale`; times stay Deadlock's                                                                                 |
+| Vertical motion              | Deadlock's gravity and jump, or vanilla's                            | vanilla's gravity and jump (1.25 blocks, so one block steps work); other vertical speeds keep their ratio to Deadlock's jump of 300 u/s                                                                                                                                        |
+| Ground acceleration          | Deadlock's factor 4, or vanilla's                                    | vanilla's, matching vanilla speeds                                                                                                                                                                                                                                             |
+| Hunger                       | none, vanilla sprint drain, or a cost per dash                       | vanilla sprint drain, sprint blocked at 6 food points (3 shanks) or less, as vanilla; dashes cost stamina only, chosen by the owner                                                                                                                                            |
+| Key layout                   | vanilla positions or Deadlock's                                      | Deadlock's: dash on Shift, crouch on Ctrl, chosen by the owner. On first start MineLock moves sneak and sprint only if they are still on vanilla's defaults (Left Shift, Left Ctrl); bindings a player changed stay, and the chat message points to the layout button          |
+| Fall damage                  | none, vanilla, or measured from the last move                        | measured from the last air jump, wall jump or mantle, chosen by the owner; the air dash also resets it because it holds altitude (MineLock's choice)                                                                                                                           |
+| Crouch speed                 | vanilla sneaking (1.30 b/s) or Deadlock's crouch walk                | Deadlock's, 70% of walking (3.02 b/s), on the sneak key; edge stopping stays vanilla's (AC-06)                                                                                                                                                                                 |
+| Sprint direction             | forward only (vanilla) or any direction                              | any direction: Deadlock's sprint is passive                                                                                                                                                                                                                                    |
+| Firing stops sprint          | attacking or using items                                             | using items (bows, food, shields); melee attacks do not                                                                                                                                                                                                                        |
+| Slide threshold              | 350 u/s times `s` is 5.64 b/s, just above vanilla sprint (5.61)      | 5.5 b/s, so a sprint can slide on flat ground, as the wiki's slide from a run describes                                                                                                                                                                                        |
+| Slopes                       | Minecraft has no sloped blocks                                       | a run of stairs, slabs or other steps descending in the direction of travel                                                                                                                                                                                                    |
+| Mantling behind the player   | facing away from the ledge                                           | moving toward the ledge with the back key while facing away (AC-53)                                                                                                                                                                                                            |
+| Hero values                  | per hero groups                                                      | the middle group and the median hero (ground dash 0.68 s, air dash 0.47 s)                                                                                                                                                                                                     |
+| Sprint bonus                 | the wiki's two step ramp or the data's 1.6 m/s                       | replaced by vanilla sprint speed                                                                                                                                                                                                                                               |
+| Out of stamina label         | Deadlock's wording                                                   | our own wording, "No stamina"                                                                                                                                                                                                                                                  |
+| Arc size                     | fixed fraction of the screen (Deadlock) or relative to the crosshair | relative to the crosshair, as Deadlock's proportions to its crosshair, with `hud.arcScale`                                                                                                                                                                                     |
+| Field of view                | Deadlock's setting against Minecraft's                               | Deadlock's 90 is Minecraft's 74 and 75 is 60 (both vertical), reading Deadlock's value as horizontal at 4:3; read at the screen's own 21:9 shape, 90 would be about 45° vertical (pending M-09). The camera's place changes with the field of view, as Deadlock's does (AC-90) |
+| Sprint and field of view     | vanilla widens the view while sprinting                              | MineLock's automatic sprint does not change the field of view (AC-129); other vanilla effects follow vanilla's FOV effects slider                                                                                                                                              |
+| Arc outline                  | Deadlock draws none                                                  | a dark edge by default, for snow and sky; can be turned off                                                                                                                                                                                                                    |
+| Failed air jump drag penalty | in the data, units unclear                                           | left out; see Non-goals                                                                                                                                                                                                                                                        |
 
 ## Non-goals
 
@@ -465,7 +476,7 @@ No mod brings Deadlock's movement set, with its stamina arc, without dependencie
 - **Airtime**: the time from leaving the ground to landing.
 - **Arc**: the stamina meter under the crosshair, one section per point.
 - **b/t**: blocks per tick; 1 b/t is 20 blocks per second.
-- **Dash jump window**: ticks 6 to 11 of a ground dash, when a jump becomes a dash jump.
+- **Dash jump window**: ticks 6 through 10 of a ground dash (0.30 to 0.55 s), when a jump becomes a dash jump.
 - **Low friction phase**: the first ticks of a slide, before friction rises.
 - **Mantle**: climbing onto a ledge by moving toward it and jumping.
 - **`s`**: the speed scale, 0.635 by default: vanilla walking speed over Deadlock's.
