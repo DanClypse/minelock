@@ -12,13 +12,14 @@ What MineLock matches, in Deadlock's numbers and in Minecraft's, with the source
 | C2  | Owner captures: arc recharging (yellow section), arc during the dash jump window (cyan), heroes with 2 and 4 sections (low resolution)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | V1  | Owner recording: one ground dash, 3440x1440, about 61 frames per second, with a faster stamina refill enabled in the sandbox (refill timing from it is not used)                                                                                                                                                                                                                                                                                                                                                                                                |
 | V2  | Owner recording: a hero with 3 stamina and no stamina items (4.5 s per bar in H) spends all stamina and tries to dash while empty, 3440x1440, about 61 frames per second, normal refill                                                                                                                                                                                                                                                                                                                                                                         |
-| D   | Deadlock data files, read with an open source viewer: not read yet (no viewer installed); values marked "D pending" are to be confirmed there                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| D   | Deadlock data files in `game/citadel/pak01_dir.vpk`, read 2026-12-15 with Source 2 Viewer CLI 21.2 (MIT): `scripts/abilities.vdata_c` (CRC 002ef57f37; the jump, dash, slide and mantle abilities), `scripts/heroes.vdata_c` (CRC 009e7589bb; the base hero). Only numbers are recorded, described in our own words                                                                                                                                                                                                                                             |
 
-Confidence: **measured** (from C or V, by pixel or frame count), **documented** (W or H), **derived** (computed from documented values), **estimated** (no source states it; a reasoned default).
+Confidence: **measured** (from C or V, by pixel or frame count), **documented** (W, H or D), **derived** (computed from documented values), **estimated** (no source states it; a reasoned default).
 
 ## Unit conversion
 
-- Length: 1 m is 39.37 Source units (u). MineLock uses `k` blocks per meter, `k = 1.8 / hero height in m`, so a hero and a Minecraft player have the same proportions. Hero height is not documented (measurement M-01, or D); until then `k = 1.0` (estimated: a hero close to 1.8 m tall). Every converted value below uses `k = 1.0` and scales linearly with `k`.
+- Length: 1 m is 39.37 Source units (u). MineLock uses `k` blocks per meter, `k = 1.8 / hero height in m`, so a hero and a Minecraft player have the same proportions. Hero height is in none of the sources, the data files included (measurement M-01); until then `k = 1.0` (estimated: a hero close to 1.8 m tall). Every converted value below uses `k = 1.0` and scales linearly with `k`.
+- D sets a step height of 24 u (0.61 m) and a collision radius of 28 u (0.71 m) only on two heroes; the base hero's values are not in the data files. Vanilla's step height is 0.6 blocks.
 - Time: seconds stay seconds. Deadlock simulates at 64 ticks per second (W, Dashing: 28 ticks are 0.44 s); Minecraft at 20. Ticks are `round(seconds x 20)`, so any time is matched to within 25 ms and the tolerance for times is 1 tick.
 - Speed: blocks per tick = `k x m/s / 20`. Acceleration: blocks per tick squared = `k x m/s² / 400`.
 - Default tolerances unless a row says otherwise: distances and speeds within 5%, times within 1 tick.
@@ -38,7 +39,7 @@ Confidence: **measured** (from C or V, by pixel or frame count), **documented** 
 | Sprint lockout after damage | 3 s                                       | 60 ticks            | W, documented      |
 | Vanilla walk and sprint     |                                           | 4.317 and 5.612 b/s | comparison         |
 
-Behavior: sprinting is automatic (no key); it stops while firing and for 3 s after taking damage. Speeds ramp up and down through the acceleration factor (reading it as a Source style accelerate value is estimated, D pending). W, Sprinting also describes the sprint bonus as reached in two steps (an instant part, then a slower climb); H gives only the 1.6 m/s total, which MineLock uses.
+Behavior: sprinting is automatic (no key); it stops while firing and for 3 s after taking damage. Speeds ramp up and down through the acceleration factor (reading it as a Source style accelerate value is estimated; D does not say). W, Sprinting also describes the sprint bonus as reached in two steps (an instant part, then a slower climb); H gives only the 1.6 m/s total, which MineLock uses.
 
 Conflict for the spec: at `k = 1` a hero walks 1.58 times as fast as a vanilla player. The spec decides how this relates to Minecraft's sprint and hunger.
 
@@ -49,7 +50,8 @@ Conflict for the spec: at `k = 1` a hero walks 1.58 times as fast as a vanilla p
 | Maximum stamina                 | 3 (32 of 44 heroes; range 2 to 4)                                                              | 3                 | H, documented                 |
 | Time to refill one point        | 4.5 s (36 of 44 heroes)                                                                        | 90 ticks          | H, documented                 |
 | Measured refill time            | 4.6 s per section, linear                                                                      | 92 ticks          | V2, measured (within 3% of H) |
-| Delay before refill starts      | none; refill continues through actions                                                         | 0 ticks           | V2, measured                  |
+| Delay before refill starts      | none; refill continues through dashes and failed attempts                                      | 0 ticks           | V2, measured                  |
+| Refill slowed by wall jumps     | 25% slower for 5 s after each wall jump; repeated wall jumps stack                             | 100 ticks         | D (jump ability), documented  |
 | Points refilling at once        | one, the lowest empty one                                                                      | one               | V2, C2, measured              |
 | Ground dash, air dash, air jump | 1                                                                                              | 1                 | W, documented                 |
 | Dash jump                       | 2 in total (1 for the dash, 1 for the jump)                                                    | 2                 | W, documented                 |
@@ -61,75 +63,99 @@ Stamina is fractional: a dash with 1.98 points leaves 0.98, shown as one partly 
 
 ### Dashing
 
-| Value                             | Deadlock                             | Minecraft (k = 1) | Source, confidence          |
-| --------------------------------- | ------------------------------------ | ----------------- | --------------------------- |
-| Ground dash distance              | 10 m (all heroes)                    | 10 blocks         | H, documented               |
-| Ground dash duration              | 0.68 s (middle group; 0.62 and 0.72) | 14 ticks          | H, W, documented            |
-| Ground dash speed                 | 14.7 m/s (579 u/s peak)              | 0.735 b/t         | H, W, documented            |
-| Air dash distance                 | 8 m                                  | 8 blocks          | H, documented               |
-| Air dash duration                 | 0.47 s (0.43 and 0.51)               | 9 ticks           | H, W, documented            |
-| Air dash speed                    | 17 m/s                               | 0.85 b/t          | H, documented               |
-| Air dash speed cap along velocity | about 700 u/s (17.8 m/s)             | 0.89 b/t          | W, documented (approximate) |
-| Air dashes per airtime            | 1 (down dash counted apart, also 1)  | 1                 | W, documented               |
-| Down dash double tap window       | 0.44 s                               | 9 ticks           | W, documented               |
+| Value                             | Deadlock                              | Minecraft (k = 1) | Source, confidence                                       |
+| --------------------------------- | ------------------------------------- | ----------------- | -------------------------------------------------------- |
+| Ground dash distance              | 10 m (all heroes)                     | 10 blocks         | H, documented                                            |
+| Ground dash duration              | 0.68 s (middle group; 0.62 and 0.72)  | 14 ticks          | H, W, documented                                         |
+| Ground dash speed                 | 14.7 m/s, constant along the dash     | 0.735 b/t         | H, D (base hero), documented; W gives a 579 u/s peak     |
+| Air dash distance                 | 8 m                                   | 8 blocks          | H, documented                                            |
+| Air dash duration                 | 0.47 s (0.43 and 0.51)                | 9 ticks           | H, W, documented                                         |
+| Air dash speed                    | 17 m/s                                | 0.85 b/t          | H, documented                                            |
+| Air dash speed cap along velocity | about 700 u/s (17.8 m/s)              | 0.89 b/t          | W, documented (approximate)                              |
+| Air dashes per airtime            | 1 (down dash counted apart, also 1)   | 1                 | W, documented                                            |
+| Down dash double tap window       | 0.44 s                                | 9 ticks           | W, documented                                            |
+| Air dash end speed                | 20% of the dash's added speed is kept | same              | D (dash ability), documented                             |
+| Air control during an air dash    | 40% lower                             | same              | D (dash ability), documented                             |
+| Drag right after a dash           | extra drag for 0.1 s                  | 2 ticks           | D (dash ability), documented; strength 4.0, unit unclear |
+| Dash duration (generic)           | 0.6 s                                 | 12 ticks          | D (dash ability); unclear, H's per hero 0.68 s is used   |
 
-Behavior: a ground dash replaces the current velocity with a fixed one in the input direction (any angle) and ends at walking speed. An air dash adds to the current velocity, holds altitude for its duration, and is limited by the speed cap only along the current direction of travel, so dashing at an angle (strafe dash) keeps more speed. Double tapping crouch in the air dashes downward. Crouching during a ground dash turns it into a slide (dash slide); a short crouch cancels the dash early (short dash crouch cancel). Dashing right after a jump (instant air dash) skips the slowdown at the end of a dash. The speed curve inside a dash is not documented (D pending, M-02).
+Behavior: a ground dash replaces the current velocity with a fixed one in the input direction (any angle) and ends at walking speed. An air dash adds to the current velocity, holds altitude for its duration, and is limited by the speed cap only along the current direction of travel, so dashing at an angle (strafe dash) keeps more speed. Double tapping crouch in the air dashes downward. Crouching during a ground dash turns it into a slide (dash slide); a short crouch cancels the dash early (short dash crouch cancel). Dashing right after a jump (instant air dash) skips the slowdown at the end of a dash. The ground dash covers its distance at a constant rate (D, base hero); the speed after an air dash is not in D (M-02).
 
 ### Dash jumping
 
-| Value                         | Deadlock                            | Minecraft (k = 1) | Source, confidence                                                                              |
-| ----------------------------- | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------- |
-| Window opens after dash start | 0.29 s measured; 0.3 s documented   | 6 ticks           | V1, V2, measured; W, documented                                                                 |
-| Window length                 | 0.25 s measured                     | 5 ticks           | V1, V2, measured; W gives 0.25 s (Dash Jumping) and 0.2 s (Dashing), the measurement settles it |
-| Speed after a dash jump       | 813 u/s (20.65 m/s), set, not added | 1.03 b/t          | W, documented                                                                                   |
-| Vertical speed and height     | not documented                      | to measure        | M-02, D pending                                                                                 |
+| Value                         | Deadlock                                     | Minecraft (k = 1) | Source, confidence                                                                            |
+| ----------------------------- | -------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| Window opens after dash start | 0.3 s (0.29 s measured)                      | 6 ticks           | D (jump ability), W, documented; V1, V2, measured                                             |
+| Window length                 | 0.25 s (closes 0.55 s after the dash starts) | 5 ticks           | D (jump ability), V1, V2; W also gives 0.2 s (Dashing), which D and the recordings contradict |
+| Speed after a dash jump       | 813 u/s (20.65 m/s), set, not added          | 1.03 b/t          | W, documented                                                                                 |
+| Vertical speed                | 425 u/s (10.80 m/s)                          | 0.540 b/t         | D (jump ability), documented                                                                  |
+| Height                        | about 90 u (2.29 m)                          | 2.29 blocks       | derived from the vertical speed and gravity below                                             |
+| Distance                      | 19 m                                         | 19 blocks         | D (jump ability), documented                                                                  |
 
-Behavior: only a ground dash opens the window, and it stays open after leaving the ground (a coyote dash jump does not use the air jump). Jumping before the window locks the dash jump out for that dash. The window is shown only when the jump is affordable: with less than 1 point left after the dash, V2 shows no cyan flash.
+Behavior: only a ground dash opens the window, and it stays open after leaving the ground. A jump outside the window gets a speed limit of 250 u/s (6.35 m/s, 0.318 b/t; D, meaning inferred). A coyote dash jump does not use the air jump. Jumping before the window locks the dash jump out for that dash. The window is shown only when the jump is affordable: with less than 1 point left after the dash, V2 shows no cyan flash.
 
 ### Jumping
 
-| Value                 | Deadlock             | Minecraft (k = 1) | Source, confidence |
-| --------------------- | -------------------- | ----------------- | ------------------ |
-| Ground jump speed     | 295 u/s (7.49 m/s)   | 0.375 b/t         | W, documented      |
-| Ground jump height    | 45 u (1.14 m)        | 1.14 blocks       | W, documented      |
-| Implied gravity       | 967 u/s² (24.6 m/s²) | 0.061 b/t²        | derived            |
-| Air jumps per airtime | 1                    | 1                 | W, documented      |
-| Air jump speed        | not documented       | to measure        | M-03, D pending    |
-| Vanilla jump height   |                      | 1.25 blocks       | comparison         |
+| Value                                    | Deadlock                                                                                 | Minecraft (k = 1) | Source, confidence                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------- |
+| Ground jump speed                        | 300 u/s (7.62 m/s)                                                                       | 0.381 b/t         | D (jump ability), documented; W gives 295 u/s             |
+| Ground jump height                       | 45 u (1.14 m)                                                                            | 1.14 blocks       | W, documented                                             |
+| Implied gravity                          | 1000 u/s² (25.4 m/s²)                                                                    | 0.0635 b/t²       | derived from 300 u/s and 45 u; gravity itself is not in D |
+| Air jumps per airtime                    | 1                                                                                        | 1                 | W, documented                                             |
+| Air jump speed                           | 75% of the ground jump: 225 u/s (5.72 m/s)                                               | 0.286 b/t         | D (jump ability), documented                              |
+| Air jump height                          | about 25 u (0.64 m)                                                                      | 0.64 blocks       | derived                                                   |
+| Time between jumps                       | 0.15 s                                                                                   | 3 ticks           | D (jump ability), documented                              |
+| Jump after leaving a ledge (coyote time) | 0.15 s                                                                                   | 3 ticks           | D (jump ability), documented                              |
+| Failed air jump penalty                  | strong air drag on the next ground jumps, worst after 3, reset after 0.5 s on the ground | 10 ticks          | D (jump ability), documented                              |
+| Vanilla jump height                      |                                                                                          | 1.25 blocks       | comparison                                                |
 
 ### Crouching and sliding
 
-| Value                                          | Deadlock                                 | Minecraft (k = 1) | Source, confidence |
-| ---------------------------------------------- | ---------------------------------------- | ----------------- | ------------------ |
-| Crouch slows to                                | 4.8 m/s, almost at once                  | 0.24 b/t          | W, documented      |
-| Speed needed to slide on flat ground           | 350 u/s (8.89 m/s); any speed on a slope | 0.445 b/t         | W, documented      |
-| Low friction phase, from walk or sprint        | 0.6 s                                    | 12 ticks          | W, documented      |
-| From landing or mantling                       | 0.75 s                                   | 15 ticks          | W, documented      |
-| From a ground dash                             | 1.0 s                                    | 20 ticks          | W, documented      |
-| After leaving a slope                          | timer set to 0.6 s                       | 12 ticks          | W, documented      |
-| Slide bunnyhop: shortest slide without penalty | 0.5 s (the first slide is exempt)        | 10 ticks          | W, documented      |
-| Friction values                                | not documented                           | to measure        | M-04, D pending    |
+| Value                                          | Deadlock                                                                  | Minecraft (k = 1)   | Source, confidence                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------- |
+| Crouch slows to                                | 4.8 m/s, almost at once                                                   | 0.24 b/t            | W, documented                                                 |
+| Speed needed to slide on flat ground           | 350 u/s (8.89 m/s); any speed on a slope                                  | 0.445 b/t           | W, documented                                                 |
+| Low friction phase, from walk or sprint        | 0.6 s                                                                     | 12 ticks            | W, documented                                                 |
+| From landing or mantling                       | 0.75 s                                                                    | 15 ticks            | W, documented                                                 |
+| From a ground dash                             | 1.0 s                                                                     | 20 ticks            | W, documented                                                 |
+| After leaving a slope                          | timer set to 0.6 s                                                        | 12 ticks            | W, documented                                                 |
+| Slide bunnyhop: shortest slide without penalty | 0.5 s (the first slide is exempt)                                         | 10 ticks            | W, documented                                                 |
+| Slide ends below                               | 170 u/s (4.32 m/s)                                                        | 0.216 b/t           | D (slide ability), documented                                 |
+| Time between slides                            | 0.85 s                                                                    | 17 ticks            | D (slide ability); meaning inferred                           |
+| Dash slide speed                               | 650 u/s (16.51 m/s), from 0.3 s into the dash                             | 0.826 b/t           | D (slide ability), documented                                 |
+| Friction on flat ground                        | 0.8; 0.05 during the low friction phase; 0.175 for 1 s after a dash slide | design converts     | D (slide ability), documented; Source style factors, inferred |
+| Friction on slopes                             | 0.15 downhill; 1.0 to 1.5 uphill; a slope starts at 8°                    | design converts     | D (slide ability), documented                                 |
+| Acceleration downhill                          | 500 u/s² at 5° to 850 u/s² at 45° (12.7 to 21.6 m/s²)                     | 0.032 to 0.054 b/t² | D (slide ability), documented                                 |
+| Speed limit for that acceleration              | 1200 to 1500 u/s (30.5 to 38.1 m/s)                                       | 1.52 to 1.91 b/t    | D (slide ability), documented                                 |
+| Jump out of a slide after it ends              | 0.25 s                                                                    | 5 ticks             | D (slide ability), documented                                 |
+| Air drag after a slide jump                    | 2.0 for 0.5 s                                                             | 10 ticks            | D (slide ability); unit unclear                               |
+| Standing up from a slide                       | busy for 0.35 s                                                           | 7 ticks             | D (slide ability), documented                                 |
 
-Behavior: crouching above the threshold slides instead of crouching; a slide gains speed downhill and ends when released or stopped. Holding crouch in the air stores a slide for the landing (slide storage); holding crouch before leaving the ground prevents sliding (crouch storage). Repeated short slides above the threshold make a crouch glide. W, Crouch Gliding gives the threshold as 376 u/s, which disagrees with itself (it also says 10 m/s) and with Sliding; MineLock uses 350 u/s.
+Behavior: crouching above the threshold slides instead of crouching; a slide gains speed downhill and ends when released or stopped. Holding crouch in the air stores a slide for the landing (slide storage); holding crouch before leaving the ground prevents sliding (crouch storage). Repeated short slides above the threshold make a crouch glide. W, Crouch Gliding gives the threshold as 376 u/s, which disagrees with itself (it also says 10 m/s) and with Sliding; D gives 350 u/s, which MineLock uses.
 
 ### Mantling
 
-| Value                      | Deadlock                                                                      | Minecraft (k = 1)                                                  | Source, confidence           |
-| -------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------- |
-| Shortest ledge depth       | 6 u (0.15 m)                                                                  | 0.15 blocks                                                        | W, documented                |
-| Climb time by ledge height | 32 to 64 u: 0.2 s; 64 to 96 u: 0.3 s; 96 to 128 u: 0.4 s; 128 to 160 u: 0.5 s | 0.81 to 1.63 b: 4 ticks; to 2.44 b: 6; to 3.25 b: 8; to 4.06 b: 10 | W, documented                |
-| Reach limit                | 212 u (5.38 m); the wiki does not say whether height or distance              | 5.38 blocks                                                        | W, documented, unclear; M-05 |
-| Mantle glide exit speed    | about 550 u/s (13.97 m/s)                                                     | 0.70 b/t                                                           | W, documented                |
+| Value                      | Deadlock                                                                                                                                                                                                            | Minecraft (k = 1)                                                  | Source, confidence             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------ |
+| Shortest ledge depth       | 6 u (0.15 m)                                                                                                                                                                                                        | 0.15 blocks                                                        | W, documented                  |
+| Climb time by ledge height | 32 to 64 u: 0.2 s; 64 to 96 u: 0.3 s; 96 to 128 u: 0.4 s; 128 to 160 u: 0.5 s                                                                                                                                       | 0.81 to 1.63 b: 4 ticks; to 2.44 b: 6; to 3.25 b: 8; to 4.06 b: 10 | W, documented                  |
+| Height bands in the data   | four overlapping bands, up to 64, 32 to 96, 64 to 128 and 96 to 160 u, with climb times 0.3, 0.4 and 0.5 s for the upper three (the lowest gives none, so W's 0.2 s stands) and 0.2 s of forward motion on one band | 160 u is 4.06 blocks                                               | D (mantle ability), documented |
+| Reach limit                | 212 u (5.38 m); the wiki does not say whether height or distance                                                                                                                                                    | 5.38 blocks                                                        | W, documented, unclear; M-05   |
+| Mantle glide exit speed    | about 550 u/s (13.97 m/s)                                                                                                                                                                                           | 0.70 b/t                                                           | W, documented                  |
 
 Behavior: forward and jump near a ledge (or jump held) pulls the hero onto it; the hero cannot act during the climb and ends on the ground. Holding crouch as the mantle ends gives a mantle glide; jumping as soon as the hero can act carries that speed into the air (superglide), and next to a wall it becomes a wall jump (glide wall jump). Mantling on the ground costs no stamina.
 
 ### Wall jumping
 
-| Value                     | Deadlock                                | Minecraft (k = 1) | Source, confidence |
-| ------------------------- | --------------------------------------- | ----------------- | ------------------ |
-| Fatigue after a wall jump | 1.25 s, renewed by each wall jump in it | 25 ticks          | W, documented      |
-| Launch velocities         | not documented                          | to measure        | M-06, D pending    |
-| Detection distance        | not documented                          | to measure        | M-06, D pending    |
+| Value                     | Deadlock                                                                                       | Minecraft (k = 1)  | Source, confidence              |
+| ------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ | ------------------------------- |
+| Fatigue after a wall jump | 1.25 s to recover full power, renewed by each wall jump in it                                  | 25 ticks           | W, D (jump ability), documented |
+| Upward speed              | 525 u/s (13.34 m/s) at full power                                                              | 0.667 b/t          | D (jump ability), documented    |
+| Outward speed             | 225 to 310 u/s (5.72 to 7.87 m/s)                                                              | 0.286 to 0.394 b/t | D (jump ability), documented    |
+| Sideways speed            | at most 100 u/s (2.54 m/s); less as speed along the wall rises from 250 to 550 u/s, none above | 0.127 b/t          | D (jump ability), documented    |
+| Sideways input ignored    | 0.95 s after a wall jump                                                                       | 19 ticks           | D (jump ability), documented    |
+| Power during fatigue      | at least 20% of full                                                                           | same               | D (jump ability), documented    |
+| Detection distance        | not in D                                                                                       | to measure         | M-04                            |
 
 Behavior: only in the air, near a wall, and not counted as an air jump. Holding toward the wall gives a steep jump with a fixed vector; holding away gives a flatter, longer one. A wall jump during fatigue launches weaker; landing clears fatigue. The launch direction comes from the closest point of the collision shape on the wall, which is what makes corner boosts (more height off edges, corners and curved surfaces) and edge boosts (a late jump off a vertical edge keeps more forward speed) work. Wall jumps add strong air drag. Fast climb: a wall jump while holding forward and jump reaches a mantle.
 
@@ -139,7 +165,7 @@ Behavior: only in the air, near a wall, and not counted as an air jump. Holding 
 | --------------------------------------- | ------------------- | ----------------- | ------------------ |
 | Air strafe weakens above                | 450 u/s (11.43 m/s) | 0.57 b/t          | W, documented      |
 | Raw bunnyhop beats slide bunnyhop below | 900 u/s (22.86 m/s) | 1.14 b/t          | W, documented      |
-| Air acceleration values                 | not documented      | to measure        | D pending          |
+| Air acceleration values                 | not in D            | to measure        | M-03               |
 
 Behavior: turning the view while holding a side key in the air bends the path and adds a little speed, less than in older Source games. Jumping on landing keeps speed without stamina (raw bunnyhop); jumping out of a slide and landing in a slide does the same more easily (slide bunnyhop).
 
@@ -165,7 +191,7 @@ All interface values are measured from C1, V1 and V2 at 1440 pixels of screen he
 | Arc center below the crosshair center | 12 px                         | 0.0083         | 0.18 of the radius (same in every capture)       |
 | Sections (3 stamina)                  | 3 of 33.25° each, gaps of 3°  |                | total about 106°, symmetric around straight down |
 | Sections (2 stamina)                  | about 39° each, gap about 10° |                | total about 88° (C2, low resolution, estimated)  |
-| Sections (4 stamina)                  | not measurable in C2          |                | M-07                                             |
+| Sections (4 stamina)                  | not measurable in C2          |                | M-06                                             |
 | Ends and gaps                         | straight radial cuts          |                |                                                  |
 
 ### Colors
@@ -192,8 +218,8 @@ Sampled from flat areas of V1 and V2; the same values appear over dark and light
 | Depleted                           | Empty track everywhere, with the yellow refill on the lowest section.                                                                                                                      | until refilled                                                                                       | V2     |
 | Failed action (not enough stamina) | The empty part of the arc flashes red and fades, while the whole arc shakes sideways. A second failed attempt repeats the flash and shows the label below.                                 | red holds about 0.05 s, gone by 0.09 s; shake of plus or minus 3 px (0.002 S) for about 0.25 s       | V2     |
 | Out of stamina label               | Italic white "OUT OF STAMINA" on a red box, centered under the crosshair; it appears brighter for its first 0.1 s, then stays.                                                             | box 204 by 42 px (0.142 S by 0.029 S), centered 0.327 S below the crosshair; seen for at least 1.3 s | V2     |
-| Maximum stamina changes            | not captured                                                                                                                                                                               |                                                                                                      | M-07   |
-| Fading or hiding                   | not seen: the arc stays visible in every capture, full or not                                                                                                                              |                                                                                                      | M-08   |
+| Maximum stamina changes            | not captured                                                                                                                                                                               |                                                                                                      | M-06   |
+| Fading or hiding                   | not seen: the arc stays visible in every capture, full or not                                                                                                                              |                                                                                                      | M-07   |
 
 The number under the arc in the captures is the weapon's ammunition, not stamina; MineLock has no equivalent and leaves that space empty.
 
@@ -207,13 +233,12 @@ The GUI draws in scaled pixels. At 1080p with GUI scale 3 the screen is 360 GUI 
 
 ## Measurements to take
 
-Values above marked "to measure" or "D pending". Each is answered by the data files (D) when a viewer is approved, or by these steps in Deadlock's sandbox, recorded at 60 frames per second or more with `cl_showpos 1` on (speed in u/s, position in u).
+Values that neither the wiki nor the data files give. Each is taken in Deadlock's sandbox, recorded at 60 frames per second or more with `cl_showpos 1` on (speed in u/s, position in u).
 
-- **M-01 Hero height.** Stand against a wall with a ledge whose height is known from `cl_showpos` (stand on it and read z). Find the lowest ledge that blocks walking and the height where the hero's head reaches; or read the hull height from D.
-- **M-02 Dash and dash jump curves.** Ground dash on flat ground, then a dash jump: record from 0.2 s before the press to landing. Read speed and z from the overlay frame by frame.
-- **M-03 Air jump.** Jump, then air jump at the apex; read z at the first apex, at the air jump and at the second apex.
-- **M-04 Slide.** Sprint, dash slide and hold crouch on flat ground until stopped; read speed each frame.
+- **M-01 Hero height.** Stand against a wall with a ledge whose height is known from `cl_showpos` (stand on it and read z). Find the lowest ledge that blocks walking and the height where the hero's head reaches.
+- **M-02 Speed after an air dash and gravity.** Air dash on flat ground, then fall; read speed and z each frame from the press to landing.
+- **M-03 Air strafing.** Jump at 300 u/s and hold a side key while turning at a steady rate; read speed each frame.
+- **M-04 Wall jump reach.** Jump toward a flat wall from rising distances; note the farthest that still allows a wall jump.
 - **M-05 Mantle reach.** Mantle onto ledges of rising height and from rising distance; note the highest and farthest that work.
-- **M-06 Wall jump.** Jump at a flat wall, wall jump holding toward it, then repeat holding away; read speed and z for 1 s after each.
-- **M-07 Arc for 2 and 4 stamina, and a change of maximum stamina.** Full screen 1440p screenshots with 2 and 4 stamina, full; a recording while an item or buff raises maximum stamina.
-- **M-08 Arc visibility.** A 20 s recording standing still with full stamina, to see whether the arc fades.
+- **M-06 Arc for 2 and 4 stamina, and a change of maximum stamina.** Full screen 1440p screenshots with 2 and 4 stamina, full; a recording while an item or buff raises maximum stamina.
+- **M-07 Arc visibility.** A 20 s recording standing still with full stamina, to see whether the arc fades.
