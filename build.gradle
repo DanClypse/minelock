@@ -9,8 +9,13 @@ subprojects {
   apply plugin: 'com.diffplug.spotless'
 
   group = maven_group
-  // The game version is build metadata; release-please owns mod_version.
-  version = "${mod_version}+mc${minecraft_version}"
+  // The release version, from release-please. The game version is build metadata that only
+  // the file names carry: minelock-fabric-<version>+mc<game version>.jar.
+  version = mod_version
+  def fileVersion = "${mod_version}+mc${minecraft_version}"
+  tasks.withType(AbstractArchiveTask).configureEach {
+    archiveVersion = fileVersion
+  }
 
   repositories {
     mavenCentral()

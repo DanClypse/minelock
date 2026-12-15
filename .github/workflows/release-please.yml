@@ -16,8 +16,33 @@ jobs:
       # Opens or updates the release PR. Merging that PR tags the version and publishes a release.
       # With the default GITHUB_TOKEN, CI does not run on the release PR. Add a fine-grained token
       # as the secret RELEASE_PLEASE_TOKEN so required checks run there (see CONTRIBUTING.md).
-      - uses: googleapis/release-please-action@v5
+      - id: release
+        uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # When the release PR was just merged: build the jar from the new tag and attach it.
+      - if: ${{ steps.release.outputs.release_created }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
+      - if: ${{ steps.release.outputs.release_created }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - if: ${{ steps.release.outputs.release_created }}
+        uses: gradle/actions/setup-gradle@v6
+        # The basic cache provider is open source; the default one is proprietary with its own terms.
+        with:
+          validate-wrappers: true
+          cache-provider: basic
+      - if: ${{ steps.release.outputs.release_created }}
+        run: ./gradlew assemble --console=plain
+      - if: ${{ steps.release.outputs.release_created }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: gh release upload "$TAG" fabric/build/libs/minelock-fabric-*+mc*[0-9].jar
