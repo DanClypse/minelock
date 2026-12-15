@@ -38,7 +38,7 @@ jobs:
         with:
           validate-wrappers: true
       - if: ${{ steps.release.outputs.release_created }}
-        run: ./gradlew build --console=plain
+        run: ./gradlew assemble --console=plain
       - if: ${{ steps.release.outputs.release_created }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
