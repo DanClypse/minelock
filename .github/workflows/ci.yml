@@ -34,7 +34,7 @@ jobs:
           validate-wrappers: true
       - run: npm ci
       - run: npm run check
-      - run: ./gradlew build --console=plain
+      - run: ./gradlew assemble --console=plain
       # The PR snapshot: the jar a tester can drop into a mods folder.
       - uses: actions/upload-artifact@v7
         with:
