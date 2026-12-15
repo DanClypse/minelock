@@ -40,6 +40,18 @@
     {
       "before": ["Write:**/*.js", "Write:**/*.mjs", "Write:**/*.cjs"],
       "read": [".claude/rules/javascript.md"]
+    },
+    {
+      "before": ["Write:**/*.java", "Write:**/src/**/resources/**"],
+      "read": [".claude/rules/java.md", ".claude/rules/minecraft.md", ".claude/rules/minelock.md"]
+    },
+    {
+      "before": ["Write:docs/SPEC.md", "Write:docs/DESIGN.md", "Write:docs/PARITY.md"],
+      "read": [".claude/rules/minelock.md"]
+    },
+    {
+      "before": ["Bash:gh pr create"],
+      "read": [".claude/skills/mod-testing/SKILL.md"]
     }
   ]
 }
