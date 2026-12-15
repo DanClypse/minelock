@@ -35,8 +35,10 @@ jobs:
           java-version: 25
       - if: ${{ steps.release.outputs.release_created }}
         uses: gradle/actions/setup-gradle@v6
+        # The basic cache provider is open source; the default one is proprietary with its own terms.
         with:
           validate-wrappers: true
+          cache-provider: basic
       - if: ${{ steps.release.outputs.release_created }}
         run: ./gradlew assemble --console=plain
       - if: ${{ steps.release.outputs.release_created }}
