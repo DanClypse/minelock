@@ -12,6 +12,7 @@ What MineLock matches, in Deadlock's numbers and in Minecraft's, with the source
 | C2  | Owner captures: arc recharging (yellow section), arc during the dash jump window (cyan), heroes with 2 and 4 sections (low resolution)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | V1  | Owner recording: one ground dash, 3440x1440, about 61 frames per second, with a faster stamina refill enabled in the sandbox (refill timing from it is not used)                                                                                                                                                                                                                                                                                                                                                                                                |
 | V2  | Owner recording: a hero with 3 stamina and no stamina items (4.5 s per bar in H) spends all stamina and tries to dash while empty, 3440x1440, about 61 frames per second, normal refill                                                                                                                                                                                                                                                                                                                                                                         |
+| C3  | Owner screenshots: the same spot in the sandbox at field of view 90 and 75, 3440x1440, hero standing, view close to level                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | D   | Deadlock data files in `game/citadel/pak01_dir.vpk`, read 2026-12-15 with Source 2 Viewer CLI 21.2 (MIT): `scripts/abilities.vdata_c` (CRC 002ef57f37; the jump, dash, slide and mantle abilities), `scripts/heroes.vdata_c` (CRC 009e7589bb; the base hero). Only numbers are recorded, described in our own words                                                                                                                                                                                                                                             |
 | R   | A fan compilation of hero heights (2026), read from the official character reference sheets on deadlock.wiki: 44 heroes, unofficial and approximate; and a fan made lineup image of the heroes to scale, used only to check that the heights agree                                                                                                                                                                                                                                                                                                              |
 
@@ -24,6 +25,7 @@ Confidence: **measured** (from C or V, by pixel or frame count), **documented** 
 - Time: seconds stay seconds. Deadlock simulates at 64 ticks per second (W, Dashing: 28 ticks are 0.44 s); Minecraft at 20. Ticks are `round(seconds x 20)`, so any time is matched to within 25 ms and the tolerance for times is 1 tick.
 - Speed: blocks per tick = `k x m/s / 20`. Acceleration: blocks per tick squared = `k x m/s² / 400`.
 - Default tolerances unless a row says otherwise: distances and speeds within 5%, times within 1 tick.
+- Speed scale: the spec keeps vanilla's walking and sprinting speeds and scales every other horizontal speed and distance by `s = 4.317 / 6.8 = 0.635` (vanilla walk over Deadlock walk), while vertical speeds keep their ratio to vanilla's jump. The Minecraft columns below are before this scale (`s = 1`); the spec gives the scaled numbers.
 - Vanilla Minecraft figures in the tables are for comparison only; the design confirms them in the 26.1.2 sources.
 
 ## Movement
@@ -228,6 +230,24 @@ The number under the arc in the captures is the weapon's ammunition, not stamina
 
 From W: grey speed lines on sprinting heroes, a blue trail and dust while sliding, a dust ring at a wall jump. No other HUD element reacts to universal movement tech in the sources read. MineLock makes its own versions of these effects (`.claude/rules/minelock.md`, Camera and controls).
 
+### Camera framing
+
+From C3, two owner screenshots of the same spot at Deadlock field of view 90 and 75 (3440x1440, a 21:9 screen; hero standing, view close to level, over the right shoulder), measured by color segmentation of the hero's coat and hair. Positions are fractions of the screen height S from the crosshair.
+
+| Value                                | Field of view 90                                                         | Field of view 75      | Source, confidence                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------ | --------------------- | ------------------------------------------------------------------------------------- |
+| Hero's horizontal center (shoulders) | 0.26 S left (V2: 0.24 S)                                                 | 0.37 S left           | C3, V2, measured                                                                      |
+| Top of the hero's head               | 0.01 S above                                                             | 0.07 S above          | C3, measured                                                                          |
+| Width across shoulders and arms      | 0.20 S                                                                   | 0.25 S                | C3, measured; changes with the idle pose                                              |
+| Hero's feet                          | below the bottom edge                                                    | below the bottom edge | C3, measured                                                                          |
+| Scene growth from 90 to 75           | 1.34 times vertically; 1.24 to 1.37 horizontally across three wall lamps |                       | C3, measured                                                                          |
+| Stamina arc                          | the same size and place at both                                          |                       | C3, measured                                                                          |
+| Vertical field of view               | 73.7° (Minecraft's setting 74)                                           | 59.8° (setting 60)    | estimated: Deadlock's value read as horizontal at 4:3, as in other Source games; M-09 |
+
+A pure change of field of view would scale every offset from the crosshair by 1.30 between these settings. The scene grows a little more than that and unevenly from side to side, and the hero's offset grows by 1.42: Deadlock's camera also moves when the field of view changes, so the framing is recorded at both settings.
+
+Minecraft's field of view setting is vertical (70° by default) and keeps the vertical view the same at every aspect ratio, so fractions of S compare directly at a matched vertical field of view. The camera's offset and distance in blocks are the design's to derive from these fractions.
+
 ### Where Minecraft forces a difference
 
 The GUI draws in scaled pixels. At 1080p with GUI scale 3 the screen is 360 GUI pixels tall, so the band is 2.6 GUI pixels thick and the radius 16.9; at GUI scale 2 they are 3.9 and 25.3. The spec chooses how the arc keeps these proportions at each GUI scale (relative to the vanilla crosshair, 15 GUI pixels wide, as above: radius about two crosshair half widths).
@@ -243,3 +263,5 @@ Values that neither the wiki nor the data files give. Each is taken in Deadlock'
 - **M-05 Mantle reach.** Mantle onto ledges of rising height and from rising distance; note the highest and farthest that work.
 - **M-06 Arc for 2 and 4 stamina, and a change of maximum stamina.** Full screen 1440p screenshots with 2 and 4 stamina, full; a recording while an item or buff raises maximum stamina.
 - **M-07 Arc visibility.** A 20 s recording standing still with full stamina, to see whether the arc fades.
+- **M-08 Out of stamina label.** A recording of three failed dashes, 0.5 s apart, then 3 s without input: whether the first attempt shows the label, and how long it stays.
+- **M-09 Field of view definition.** With `cl_showpos 1` on, standing on flat ground with the view level (pitch 0 in the overlay) and field of view 90, one screenshot at 3440x1440 and one at 2560x1440 from the same spot: if the same objects touch the top and bottom edges in both, the field of view is horizontal at a fixed reference shape and the vertical values above hold.
