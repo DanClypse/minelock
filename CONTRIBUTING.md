@@ -46,15 +46,16 @@ Once per repository, and again whenever `.github/required-checks.txt` changes, a
 
 ## Checks
 
-| Command                                            | Runs                                                                          |
-| -------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `npm run check`                                    | Everything below. CI runs it on every PR.                                     |
-| `npm run check:kit`                                | ESLint (JavaScript), Prettier, text style, kit tests in `tools/test/`         |
-| `npm run check:project`                            | `./gradlew check`: Spotless, javac (warnings and missing Javadoc fail), JUnit |
-| `npm run format`                                   | Prettier on Markdown, JSON, YAML and JavaScript                               |
-| `./gradlew spotlessApply`                          | Format Java                                                                   |
-| `./gradlew build`                                  | The mod jar, in `fabric/build/libs/`                                          |
-| `./gradlew :fabric:runClient`, `:fabric:runServer` | Dev client and dev server, in `fabric/run/`                                   |
+| Command                                            | Runs                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run check`                                    | Everything below. CI runs it on every PR.                                                                 |
+| `npm run check:kit`                                | ESLint (JavaScript), Prettier, text style, kit tests in `tools/test/`                                     |
+| `npm run check:project`                            | `./gradlew check`: Spotless, javac (warnings and missing Javadoc fail), JUnit, headless server game tests |
+| `npm run format`                                   | Prettier on Markdown, JSON, YAML and JavaScript                                                           |
+| `./gradlew spotlessApply`                          | Format Java                                                                                               |
+| `./gradlew build`                                  | The mod jar, in `fabric/build/libs/`                                                                      |
+| `./gradlew :fabric:runClient`, `:fabric:runServer` | Dev client and dev server, in `fabric/run/`                                                               |
+| `./gradlew :fabric:runClientGameTest`              | Client game tests and screenshots (opens a game window)                                                   |
 
 ## Workflow
 
@@ -127,7 +128,7 @@ Applies to code, comments, docs, commit messages, PRs and issues:
 
 ## Lint and format
 
-Each language uses its own standard formatter and linter, run by `check:project` and on staged files at commit time. For JavaScript: ESLint finds code problems and Prettier formats, joined by `eslint-config-prettier`. Do not add `eslint-plugin-prettier`: formatting is Prettier's job alone. Prettier also formats Markdown, JSON and YAML in every project. For Java: Spotless with google-java-format (2 space indent, as in `.editorconfig`), and javac with `-Xlint:all -Xdoclint:all/protected -Werror`; lint-staged formats staged `*.java` files through `scripts/gradle.mjs`.
+Each language uses its own standard formatter and linter, run by `check:project` and on staged files at commit time. For JavaScript: ESLint finds code problems and Prettier formats, joined by `eslint-config-prettier`. Do not add `eslint-plugin-prettier`: formatting is Prettier's job alone. Prettier also formats Markdown, JSON and YAML in every project. For Java: Spotless with google-java-format (2 space indent, as in `.editorconfig`), and javac with `-Xlint:all,-classfile -Xdoclint:all/protected -Werror`; lint-staged formats staged `*.java` files through `scripts/gradle.mjs`.
 
 ## Versions and releases
 

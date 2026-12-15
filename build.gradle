@@ -24,10 +24,11 @@ subprojects {
   }
 
   // Warnings, including missing Javadoc on public and protected members, fail the build.
+  // classfile is off: it reports annotations missing from third party jars, not our code.
   tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = java_version as int
-    options.compilerArgs += ['-Xlint:all', '-Xdoclint:all/protected', '-Werror']
+    options.compilerArgs += ['-Xlint:all,-classfile', '-Xdoclint:all/protected', '-Werror']
   }
 
   dependencies {

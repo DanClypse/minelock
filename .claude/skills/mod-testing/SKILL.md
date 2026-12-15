@@ -18,16 +18,18 @@ Machine values (Prism folder and executable, account profile, whether Prism may 
 
 Run every level the change can affect, lowest first. CI runs the headless ones; the rest run locally before the PR.
 
-| Level | What                                          | Where                                                    |
-| ----- | --------------------------------------------- | -------------------------------------------------------- |
-| 1     | Unit tests (JUnit)                            | `common/src/test`, CI                                    |
-| 2     | Server game tests                             | loader module, CI headless                               |
-| 3     | Client game tests, including screenshot tests | loader module, local (CI where headless rendering works) |
-| 4     | Dev client and dev server boot                | `./gradlew :fabric:runClient`, `:fabric:runServer`       |
-| 5     | Built jar in a production like run            | the jar from `./gradlew build`                           |
-| 6     | Clean Prism Launcher instance                 | `PORT-minelock-<n>` clone                                |
-| 7     | Copy of the owner's instance                  | only if `TEST_BASE` is `copy:<name>`                     |
-| 8     | Local dedicated server                        | only if `EULA_FOR_TEST_SERVERS` is yes                   |
+| Level | What                                          | Where                                                                             |
+| ----- | --------------------------------------------- | --------------------------------------------------------------------------------- |
+| 1     | Unit tests (JUnit)                            | `common/src/test`, `fabric/src/test` (`ShippedJarTest`), in `./gradlew check`, CI |
+| 2     | Server game tests                             | `fabric/src/gametest`, `./gradlew :fabric:runGameTest`, in `check`, CI headless   |
+| 3     | Client game tests, including screenshot tests | `fabric/src/gametest`, `./gradlew :fabric:runClientGameTest`, local               |
+| 4     | Dev client and dev server boot                | `./gradlew :fabric:runClient`, `:fabric:runServer`                                |
+| 5     | Built jar in a production like run            | the jar from `./gradlew build`                                                    |
+| 6     | Clean Prism Launcher instance                 | `PORT-minelock-<n>` clone                                                         |
+| 7     | Copy of the owner's instance                  | only if `TEST_BASE` is `copy:<name>`                                              |
+| 8     | Local dedicated server                        | only if `EULA_FOR_TEST_SERVERS` is yes                                            |
+
+Game tests belong to the test mod `minelock-test` (`fabric/src/gametest`, its own `fabric.mod.json`), which uses Fabric API from the test only `gametest` source set; `ShippedJarTest` fails if the shipped jar gains a dependency, a nested jar or a test class. Server tests use Fabric's `@GameTest` (`structure` names a template in `gametest/structure/`; the default is an empty 8 by 8 area). `MixinTargets` loads every target of MineLock's mixin configs; `SetupGameTest` and `ClientSetupGameTest` run it per side.
 
 ## Movement core (level 1)
 
@@ -45,7 +47,7 @@ A feel test ends with a short checklist for the owner in a PR comment: one line 
 
 ## Interface (level 3)
 
-- Client game tests capture the HUD in each state of the stamina arc and every other movement indicator, at several GUI scales (1 to 4 and auto) and window sizes, and compare them with reviewed reference images of our own in the test resources. A changed image needs the owner's review before it becomes the reference.
+- Client game tests capture the HUD in each state of the stamina arc and every other movement indicator, at several GUI scales (1 to 4 and auto) and window sizes, and compare them with reviewed reference images of our own with `assertScreenshotEquals`. References live in `fabric/src/gametest/resources/templates/` and must be fully opaque; a missing one is written there on the first run and needs the owner's review before it is committed. Screenshots of a run land in `fabric/build/run/clientGameTest/screenshots/`.
 - Every interface PR gets a side by side checklist for the owner in a PR comment: each state, what to compare against their Deadlock captures (geometry, colors, timing), and where in the course to trigger it.
 
 ## Multiplayer
