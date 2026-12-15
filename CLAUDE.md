@@ -2,6 +2,29 @@
 
 Humans must be able to continue this project without AI. Everything you do follows `CONTRIBUTING.md` (the human version of these rules). If you change a convention, update both files in the same PR.
 
+## MineLock
+
+A Minecraft mod (id `minelock`) that brings Deadlock's universal movement tech (stamina, dashes, air jumps, sliding, mantling, wall jumps, air strafing) to Minecraft 26.1.2 on Fabric, designed around an over the shoulder third person camera. No runtime dependencies: players install only Fabric Loader and MineLock. NeoForge and Forge come later. An unofficial fan project, not affiliated with or endorsed by Valve. MIT license. Repository: `DanClypse/minelock`.
+
+- Precedence: the kit (this file, `CONTRIBUTING.md`, `.claude/rules/`, skills, hooks, global rules in `~/.claude/`) first, then the project's rule files, then sensible defaults stated in one line each.
+- Domain rules: `.claude/rules/minecraft.md` (engineering, build), `.claude/rules/minelock.md` (scope, Valve's terms, camera, multiplayer, interface, how to define the mod), `.claude/rules/java.md`. Testing: the `mod-testing` skill.
+
+## Order of work
+
+At the start of each session, after the session start checks below, take the first step that is not done:
+
+1. Setup PRs (the `project-setup` skill, phase 2; build rules in `.claude/rules/minecraft.md`): project rules, Fabric scaffold, CI, release from `gradle.properties`, test infrastructure. All merged before step 2.
+2. Define the mod with the `roadmap` skill and `.claude/rules/minelock.md`: prior art, `docs/PARITY.md` and the spec PR, the design PR, then the roadmap in GitHub.
+3. The current milestone's tasks, as in "Working on your own".
+
+## Working on your own
+
+- Once the design is merged and the roadmap exists, work through the current milestone's tasks in dependency order without asking: one task per branch and PR (`<type>/<issue>-<short-name>`).
+- The next task is the first open, unblocked task of the current milestone without an open PR. While PRs wait for the user's merge, take independent tasks from `main`, or stack dependent ones (`Depends on #N`, at most 3 deep).
+- Questions: open an issue labeled `question` that states your default, then keep working on unblocked tasks.
+- Feel feedback: turn each point into an issue before changing values; update `docs/PARITY.md` in the same PR as the change.
+- Stop and wait only for: repository creation or settings, merges, tags and releases, publishing, license doubts, a similar existing mod, a requirement change, anything irreversible outside the project folder (deleting files, touching the user's Prism instances or worlds, accepting terms), anything Valve's terms in `.claude/rules/minelock.md` do not clearly allow, or the same blocker after three different approaches.
+
 ## Lasting instructions live in files
 
 - Anything said only in chat is gone next session. Rules the team keeps go in this file and `CONTRIBUTING.md`; language or domain rules in `.claude/rules/<name>.md` (with `paths`); procedures in `.claude/skills/<name>/SKILL.md`.
@@ -58,11 +81,15 @@ Procedures (branch planning, issue and PR templates, syncing, after-merge cleanu
 - Before a non-obvious block, add one short comment saying what it does or why. Do not comment obvious lines.
 - When behavior described in `README.md`, `docs/ARCHITECTURE.md` or `docs/flows/` changes, update those files in the same PR.
 - Never commit summary, report or notes files about your own work. A local log only when the user asks for one, in `.local/` (ignored by Git).
+- `README.md` is for players: features, controls, config, compatibility, requirements and the unofficial fan project notice. `docs/` is for developers.
 
-## Versioning
+## Versioning and publishing
 
-- release-please sets versions from commit types. Never edit the version (the file named in `release-please-config.json`) or `CHANGELOG.md` by hand.
+- release-please sets versions from commit types (Semantic Versioning). Never edit the version (the file named in `release-please-config.json`) or `CHANGELOG.md` by hand. Never create or move tags.
+- Breaking (`!`): dropping a Minecraft or loader version, or changing a contract (config keys, packet formats, key mapping ids, public API).
+- Publishing to Modrinth or CurseForge, and pushing anywhere except branches of `DanClypse/minelock`, only when the user asks.
 
 ## Talking to the user
 
 - Be brief. After work: branch, PR link, one line per notable decision. No recap of the diff.
+- Same writing style as the repository.

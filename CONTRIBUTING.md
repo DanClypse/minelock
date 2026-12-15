@@ -2,6 +2,29 @@
 
 How this project is worked on, by people and by AI agents alike. Nothing here depends on AI: every rule is enforced by Git hooks, CI or GitHub settings, and every procedure can be done by hand.
 
+## The project
+
+MineLock is a Minecraft mod (id `minelock`) that brings Deadlock's universal movement tech to Minecraft 26.1.2 on Fabric, designed around an over the shoulder third person camera. It has no runtime dependencies: players install only Fabric Loader and MineLock (no Fabric API). NeoForge and Forge come later. It is an unofficial fan project, not affiliated with or endorsed by Valve, released under the [MIT license](LICENSE). Repository: `DanClypse/minelock`.
+
+Rules that every contributor follows, written for agents but binding on everyone:
+
+- [.claude/rules/minecraft.md](.claude/rules/minecraft.md): engineering rules (verify every API in the decompiled sources, `common` plus loader modules, no runtime dependencies, mixin order, sides and threads, server authority, render API only, stable contracts, build and versions).
+- [.claude/rules/minelock.md](.claude/rules/minelock.md): scope, the research limits that Valve's terms set, camera and controls, multiplayer and configuration, interface parity, and how the spec, design and roadmap are defined.
+- [.claude/rules/java.md](.claude/rules/java.md): Javadoc, packages, comments and tests in Java.
+- [.claude/skills/mod-testing/SKILL.md](.claude/skills/mod-testing/SKILL.md): test levels, the movement course, Prism Launcher and server runs, and the evidence a PR needs.
+
+Machine specific values (launcher paths, JDK, local permissions) go in an untracked `CLAUDE.local.md`, never in Git.
+
+### Order of work
+
+1. Setup PRs: project rules, Fabric scaffold, CI, release from `gradle.properties`, test infrastructure.
+2. Defining the mod: prior art, `docs/PARITY.md` with the spec PR, the design PR, then the roadmap in GitHub.
+3. The current milestone's tasks: the next task is the first open, unblocked one without an open PR, one task per branch and PR. While PRs wait for review, take independent tasks or stack dependent ones (`Depends on #N`, at most 3 deep).
+
+Questions that should not block work become issues labeled `question` with the proposed default. Feedback on how a mechanic feels becomes one issue per point before values change, and `docs/PARITY.md` changes in the same PR as the values.
+
+Decisions that only the maintainer makes: repository settings, merges, tags and releases, publishing to Modrinth or CurseForge, license questions, reacting to a similar existing mod, requirement changes, and anything irreversible outside the project folder.
+
 ## Golden rules
 
 - Nothing goes straight to `main`. Every change is a branch and a pull request, merged with squash. The only exception is the first commit of a new repository.
@@ -93,6 +116,7 @@ Applies to code, comments, docs, commit messages, PRs and issues:
 ## Documentation
 
 - **Code is documented where it is defined.** Every public function, class, method, constant and type has the language's doc comment, which editors show on hover and use for navigation. Per-language details: `.claude/rules/`.
+- **`README.md` is for players** (features, controls, config, compatibility, requirements, the unofficial fan project notice); `docs/` is for developers.
 - **Docs describe the present.** No "fixed", "previously" or "now handles" in code or docs. The history of a line is in `git log -p` and `git blame`, which link to the PR and issue.
 - **Short inline comments** before non-obvious blocks say what the next lines do or why. Obvious code gets none.
 - **Processes get diagrams.** Flows that cross modules live in `docs/flows/` as Mermaid diagrams with a table mapping nodes to code. Guide: [.claude/skills/diagrams/SKILL.md](.claude/skills/diagrams/SKILL.md). The map of the codebase is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -105,6 +129,8 @@ Each language uses its own standard formatter and linter, run by `check:project`
 ## Versions and releases
 
 [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. release-please reads commit types on `main` and keeps a release PR open with the next version and `CHANGELOG.md`. Merging that PR tags the version and publishes a GitHub Release. Below 1.0.0, `feat` bumps the patch and `!` bumps the minor. The version lives in one file, named in `release-please-config.json`. Never edit it or the changelog by hand, and never move a published tag. Details: [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md).
+
+Breaking changes include dropping a Minecraft or loader version and changing a contract: config keys, packet formats, key mapping ids or public API. Publishing to Modrinth or CurseForge happens only when the maintainer asks.
 
 CI does not run on PRs opened with the default `GITHUB_TOKEN`. Either merge the release PR with the admin bypass option (on by default in `setup-github.sh`) or add a fine-grained personal access token with Contents and Pull requests write access as the repository secret `RELEASE_PLEASE_TOKEN`.
 
@@ -145,4 +171,4 @@ This project started from a Git workflow kit. Its files keep the workflow workin
 
 ## AI agents
 
-Claude Code reads `CLAUDE.md` (rules), `.claude/rules/` (per-language conventions), `.claude/skills/` (procedures), `.claude/settings.json` (a hook that blocks commits and pushes to `main`) and, on each person's computer, `CLAUDE.local.md` (machine-specific values, not in Git). They follow this file. A person can pick up any branch, issue or PR an agent left and continue with the steps above.
+Claude Code reads `CLAUDE.md` (rules), `.claude/rules/` (language and domain rules), `.claude/skills/` (procedures), `.claude/settings.json` (a hook that blocks commits and pushes to `main`) and, on each person's computer, `CLAUDE.local.md` (machine-specific values, not in Git). They follow this file. A person can pick up any branch, issue or PR an agent left and continue with the steps above.
