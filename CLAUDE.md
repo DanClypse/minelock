@@ -45,9 +45,10 @@ Run `git status`, check the branch, `gh pr list --author @me` and the open issue
 
 - `npm run check`: everything (`check:kit`, then `check:project`). Run before every push.
 - `npm run check:kit`: kit guardrails (ESLint on JavaScript, Prettier, text style, kit tests). Same in every stack.
-- `npm run check:project`: `./gradlew check` through `scripts/gradle.mjs` (Spotless, javac with warnings and missing Javadoc as errors, JUnit).
+- `npm run check:project`: `./gradlew check` through `scripts/gradle.mjs` (Spotless, javac with warnings and missing Javadoc as errors, JUnit, headless server game tests).
 - `./gradlew build`: the mod jar in `fabric/build/libs/`. `./gradlew spotlessApply`: format Java.
 - `./gradlew :fabric:runClient` and `:fabric:runServer`: dev client and dev server (runs in `fabric/run/`).
+- `./gradlew :fabric:runClientGameTest`: client game tests and screenshots (opens a game window; local only).
 - `npm run format`: apply Prettier.
 
 ## Git workflow (hard rules)
