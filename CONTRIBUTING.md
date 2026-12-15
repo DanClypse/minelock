@@ -56,6 +56,8 @@ Once per repository, and again whenever `.github/required-checks.txt` changes, a
 | `./gradlew build`                                  | The mod jar, in `fabric/build/libs/`                                          |
 | `./gradlew :fabric:runClient`, `:fabric:runServer` | Dev client and dev server, in `fabric/run/`                                   |
 
+In CI, the `check` job runs `npm run check` with Java 25, then builds the jar and uploads it as an artifact named `minelock-fabric-<commit>`: the snapshot of each PR, ready for a `mods` folder.
+
 ## Workflow
 
 The diagram is in [docs/flows/contribution.md](docs/flows/contribution.md).
