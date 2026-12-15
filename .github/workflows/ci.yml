@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Lint, format check, text style check and tests. Required by the main ruleset.
+  # Lint, format check, text style check, and the mod's own checks and tests (./gradlew check).
+  # Required by the main ruleset.
   check:
     runs-on: ubuntu-latest
     steps:
@@ -23,8 +24,27 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      # Validates the wrapper jar against Gradle's checksums and caches Gradle and Minecraft files.
+      # The basic cache provider is open source; the default one is proprietary with its own terms.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
+          cache-provider: basic
       - run: npm ci
       - run: npm run check
+      - run: ./gradlew assemble --console=plain
+      # The PR snapshot: the jar a tester can drop into a mods folder.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: minelock-fabric-${{ github.sha }}
+          path: |
+            fabric/build/libs/minelock-fabric-*.jar
+            !fabric/build/libs/*-sources.jar
+          if-no-files-found: error
 
   # The kit's own checks on Windows, so hooks and kit tests keep working there.
   kit-windows:
