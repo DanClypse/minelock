@@ -2,6 +2,21 @@ node_modules/
 coverage/
 dist/
 build/
+
+# Gradle, Minecraft dev runs and IDE files.
+.gradle/
+run/
+out/
+bin/
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+*.launch
+hs_err_*.log
 *.log
 .DS_Store
 

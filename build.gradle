@@ -1,0 +1,49 @@
+plugins {
+  id 'com.diffplug.spotless' version "${spotless_version}" apply false
+  id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+}
+
+// Settings shared by every module. Versions come only from gradle.properties.
+subprojects {
+  apply plugin: 'java'
+  apply plugin: 'com.diffplug.spotless'
+
+  group = maven_group
+  // The game version is build metadata; release-please owns mod_version.
+  version = "${mod_version}+mc${minecraft_version}"
+
+  repositories {
+    mavenCentral()
+  }
+
+  java {
+    toolchain {
+      languageVersion = JavaLanguageVersion.of(java_version as int)
+    }
+    withSourcesJar()
+  }
+
+  // Warnings, including missing Javadoc on public and protected members, fail the build.
+  tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version as int
+    options.compilerArgs += ['-Xlint:all', '-Xdoclint:all/protected', '-Werror']
+  }
+
+  dependencies {
+    testImplementation platform("org.junit:junit-bom:${junit_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+  }
+
+  tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+  }
+
+  spotless {
+    java {
+      target 'src/**/*.java'
+      googleJavaFormat(google_java_format_version)
+    }
+  }
+}

@@ -14,21 +14,14 @@ In development; there is no release yet. Features, controls and configuration ar
 - Nothing else: MineLock does not need Fabric API or any other mod.
 - Install it on both the client and the server for the mechanics to work. A MineLock client on a vanilla server, or a vanilla client on a MineLock server, plays normally without the mechanics.
 
-## Quick start (developers)
+## Building from source
+
+Requires JDK 25 and Node.js 22 or later.
 
 ```bash
 npm install
-npm run check
-```
-
-Requires Node.js 22 or later.
-
-## Usage
-
-```js
-import { slugify } from './src/slugify.js';
-
-slugify('Crème Brûlée Recipes!'); // 'creme-brulee-recipes'
+npm run check        # format, lint, build and tests
+./gradlew build      # the mod jar only: fabric/build/libs/minelock-fabric-<version>+mc26.1.2.jar
 ```
 
 ## Project map

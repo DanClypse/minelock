@@ -15,10 +15,10 @@
     "check:text": "node scripts/check-text.mjs --all",
     "test:kit": "node --test \"tools/test/*.test.js\"",
     "check:kit": "npm run lint && npm run format:check && npm run check:text && npm run test:kit",
-    "test": "node --test \"test/**/*.test.js\"",
-    "check:project": "npm test",
+    "check:project": "node scripts/gradle.mjs check",
     "check": "npm run check:kit && npm run check:project",
-    "prepare": "husky"
+    "prepare": "husky",
+    "build:mod": "node scripts/gradle.mjs build"
   },
   "lint-staged": {
     "*.{js,mjs,cjs,jsx}": [
@@ -27,6 +27,9 @@
     ],
     "*.{json,md,yml,yaml,css,html}": [
       "prettier --write"
+    ],
+    "*.java": [
+      "node scripts/gradle.mjs --format-staged"
     ],
     "*": [
       "node scripts/check-text.mjs"
