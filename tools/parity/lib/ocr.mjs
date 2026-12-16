@@ -52,7 +52,9 @@ const DEFAULT_FONT =
  * @property {number} minScore Lowest match score of any non blank character (1 is perfect).
  * @property {{ x: number, y: number, z: number } | null} pos Camera position, or null when unreadable.
  * @property {{ pitch: number, yaw: number, roll: number } | null} ang View angles, or null.
- * @property {{ total: number, horizontal: number } | null} vel Speed and the value in parentheses, or null.
+ * @property {{ total: number, inParens: number } | null} vel Speed and the second value, shown in
+ *   parentheses, or null. What the second value measures (horizontal speed is likely) is not
+ *   confirmed yet.
  */
 
 /**
@@ -301,7 +303,7 @@ export function parseText(text) {
   return {
     pos: pos ? { x: Number(pos[1]), y: Number(pos[2]), z: Number(pos[3]) } : null,
     ang: ang ? { pitch: Number(ang[1]), yaw: Number(ang[2]), roll: Number(ang[3]) } : null,
-    vel: vel ? { total: Number(vel[1]), horizontal: Number(vel[2]) } : null,
+    vel: vel ? { total: Number(vel[1]), inParens: Number(vel[2]) } : null,
   };
 }
 

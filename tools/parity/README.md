@@ -35,10 +35,10 @@ Record with OBS at 60 fps or more, output resolution equal to the game's resolut
 node tools/parity/extract.mjs <video> [--out <dir>] [--min-speed 20]
 ```
 
-Writes to `.local/parity/<video name>/` unless `--out` is given:
+Writes to `.local/parity/<video name>/` unless `--out` is given. A recording without the overlay (made for the arc only) gets the arc columns alone.
 
-- `frames.csv`: per frame, the overlay values (camera position, view angles, speed and the value in parentheses), whether all three lines parsed, the lowest character match score, and the stamina arc's lit angles and colors.
-- `runs.json`: each movement run (consecutive frames above `--min-speed`): start, duration, peak speeds, horizontal travel and rise.
+- `frames.csv`: per frame, the overlay values (camera position, view angles, speed and the second speed value shown in parentheses, whose meaning is not confirmed yet), whether all three lines parsed, the lowest character match score, and the stamina arc's lit angles and colors.
+- `runs.json`: each movement run (consecutive frames above `--min-speed`): start, duration, peak speeds, and the camera's horizontal travel and rise. The camera follows the hero only while its offset stays the same (same view angles, no crouch, slide or nearby wall), so hero positions, heights and reach come from `getpos_exact` (keypad Enter) and surveyed stations; the overlay gives speed and timing.
 - `summary.json`: median, range, spread and count of each run measure, in units and in meters.
 
 How it reads: ffmpeg decodes the overlay region and the arc region of every frame. Each overlay character cell is compared with Courier New glyphs rendered by ffmpeg's `drawtext` at the same size; a line counts only when it has the overlay's exact format, which rejects most misreads. The arc is sampled on a ring under the screen center and compared with the background just inside and outside it, so it reads best against plain backgrounds. Geometry constants come from the owner's 3440x1440 screenshots and scale with the frame height.

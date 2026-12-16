@@ -14,6 +14,7 @@ Start here to find your way around the code. Keep this file short and current: i
 | `scripts/gradle.mjs`   | Runs the Gradle wrapper for npm scripts and lint-staged on Windows and Unix.                                                                                                              |
 | `scripts/`             | Project scripts run by npm and Git hooks.                                                                                                                                                 |
 | `tools/`               | Kit tooling: text style rules, ESLint plugin, kit tests (`tools/test/`).                                                                                                                  |
+| `tools/parity/`        | Deadlock measurement tools (dev only, never shipped): setup cfgs, overlay and stamina arc extraction from recordings. See `tools/parity/README.md`.                                       |
 | `.claude/`             | Instructions, skills and hooks for Claude Code.                                                                                                                                           |
 
 ## Flows

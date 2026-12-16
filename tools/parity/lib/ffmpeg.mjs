@@ -75,13 +75,28 @@ export function cropFilter(rect) {
  * @param {string} filter ffmpeg video filter that produces `width` by `height` frames.
  * @param {number} width Width of the filtered frames.
  * @param {number} height Height of the filtered frames.
+ * @param {number} [seconds] Decode only this many seconds from the start; all by default.
  * @yields {Buffer} One frame, `width * height * 3` bytes, rows top to bottom.
  * @returns {AsyncGenerator<Buffer>} The frames.
  */
-export async function* rgbFrames(file, filter, width, height) {
+export async function* rgbFrames(file, filter, width, height, seconds) {
+  const limit = seconds ? ['-t', String(seconds)] : [];
   const child = spawn(
     'ffmpeg',
-    ['-v', 'error', '-i', file, '-vf', filter, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+    [
+      '-v',
+      'error',
+      '-i',
+      file,
+      ...limit,
+      '-vf',
+      filter,
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-',
+    ],
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
   let stderr = '';

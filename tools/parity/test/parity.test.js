@@ -61,7 +61,7 @@ test('parseText accepts only the overlay format', () => {
     {
       pos: { x: 2210.44, y: -13.12, z: 82.91 },
       ang: { pitch: 0.44, yaw: 88.06, roll: 0 },
-      vel: { total: 546.8, horizontal: 546.8 },
+      vel: { total: 546.8, inParens: 546.8 },
     },
   );
   const bad = parseText({ pos: '2210.44 13.12', ang: '0.44  88.06 0.00', vel: '546.8 (546.80)' });
@@ -86,7 +86,7 @@ test('findRuns splits on slow or unreadable frames and drops runs under three fr
     overlay: {
       pos: { x, y: 0, z: x / 10 },
       ang: null,
-      vel: { total: speed, horizontal: speed },
+      vel: { total: speed, inParens: speed },
       text: {},
       minScore: 1,
     },
@@ -102,7 +102,7 @@ test('findRuns splits on slow or unreadable frames and drops runs under three fr
     row(6, 100, 70),
   ];
   assert.deepEqual(findRuns(rows, 20), [
-    { start: 1, duration: 2, peakSpeed: 300, peakHorizontal: 300, distance: 60, rise: 6 },
+    { start: 1, duration: 2, peakSpeed: 300, peakInParens: 300, cameraTravel: 60, cameraRise: 6 },
   ]);
 });
 
@@ -156,7 +156,7 @@ test(
     assert.equal(rows.length, 30);
     rows.forEach((r, n) => {
       assert.deepEqual(r.overlay.pos, { x: 1000.25 + n * 5, y: -(200.5 + n), z: 12 }, `frame ${n}`);
-      assert.deepEqual(r.overlay.vel, { total: n * 5, horizontal: n * 5 }, `frame ${n}`);
+      assert.deepEqual(r.overlay.vel, { total: n * 5, inParens: n * 5 }, `frame ${n}`);
     });
   },
 );

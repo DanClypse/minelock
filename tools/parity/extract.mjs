@@ -22,33 +22,35 @@ import { UNITS_PER_METER, summarize } from './lib/stats.mjs';
 
 /**
  * One stretch of movement: consecutive readable frames above the speed threshold.
+ * Travel and rise come from the overlay's position, which is the third person camera, not
+ * the hero: they follow the hero only while the camera's offset stays the same (same view
+ * angles, no crouch, slide or wall nearby). Hero positions come from `getpos_exact`.
  * @typedef {object} Run
  * @property {number} start Time of the first frame, seconds.
  * @property {number} duration Seconds from the first to the last frame.
  * @property {number} peakSpeed Highest total speed, units per second.
- * @property {number} peakHorizontal Highest value in the overlay's parentheses, units per second.
- * @property {number} distance Horizontal camera travel from the first to the last frame, units.
- * @property {number} rise Highest camera height above the first frame, units.
+ * @property {number} peakInParens Highest second speed value (in parentheses), units per second.
+ * @property {number} cameraTravel Horizontal camera travel from the first to the last frame, units.
+ * @property {number} cameraRise Highest camera height above the first frame, units.
  */
 
 /**
- * Reads the overlay and the arc from every frame of a recording.
+ * Reads the overlay and the arc from every frame of a recording. When no frame in the first
+ * ten seconds has a readable overlay (a capture made for the arc only), every overlay read
+ * is empty and only the arc is measured.
  * @param {string} video Path to the recording.
- * @returns {Promise<{ fps: number, rows: FrameRow[] }>} Frame rate and one row per frame.
- * @throws {Error} When no frame in the first ten seconds has a readable overlay.
+ * @returns {Promise<{ fps: number, overlayFound: boolean, rows: FrameRow[] }>} Frame rate,
+ *   whether the overlay was found, and one row per frame.
  */
 export async function readFrames(video) {
   const info = probe(video);
   const templates = renderTemplates(info.height);
   const oRect = overlayRect(info.height);
   const aRect = arcRect(info.width, info.height);
-  // Two decodes, one per region, so each frame buffer stays small.
-  const crops = [];
-  for await (const data of rgbFrames(video, cropFilter(oRect), oRect.w, oRect.h)) {
-    crops.push(Buffer.from(data));
-  }
+  const overlayFilter = cropFilter(oRect);
+  // Find the grid offset on the first ten seconds, then stream every frame.
   let shift = null;
-  for (const data of crops.slice(0, Math.ceil(info.fps * 10))) {
+  for await (const data of rgbFrames(video, overlayFilter, oRect.w, oRect.h, 10)) {
     const crop = { data, width: oRect.w, height: oRect.h };
     const guess = calibrate(crop, templates);
     if (readOverlay(crop, templates, guess).pos) {
@@ -56,25 +58,27 @@ export async function readFrames(video) {
       break;
     }
   }
-  if (!shift) throw new Error(`no readable cl_showpos overlay in the first 10 s of ${video}`);
-  const rows = crops.map((data, frame) => ({
-    frame,
-    t: frame / info.fps,
-    overlay: readOverlay({ data, width: oRect.w, height: oRect.h }, templates, shift),
-    arc: { litDegrees: 0, segments: [] },
-  }));
+  /** @type {FrameRow[]} */
+  const rows = [];
+  for await (const data of rgbFrames(video, overlayFilter, oRect.w, oRect.h)) {
+    const frame = rows.length;
+    const overlay = shift
+      ? readOverlay({ data, width: oRect.w, height: oRect.h }, templates, shift)
+      : { text: { pos: '', ang: '', vel: '' }, minScore: 0, pos: null, ang: null, vel: null };
+    rows.push({ frame, t: frame / info.fps, overlay, arc: { litDegrees: 0, segments: [] } });
+  }
   let frame = 0;
   for await (const data of rgbFrames(video, cropFilter(aRect), aRect.w, aRect.h)) {
     if (rows[frame])
       rows[frame].arc = readArc({ data, width: aRect.w, height: aRect.h }, info.height);
     frame++;
   }
-  return { fps: info.fps, rows };
+  return { fps: info.fps, overlayFound: shift !== null, rows };
 }
 
 /**
- * Splits frames into movement runs: consecutive readable frames whose horizontal speed is
- * above a threshold, at least three frames long.
+ * Splits frames into movement runs: consecutive readable frames whose total speed is above
+ * a threshold, at least three frames long.
  * @param {FrameRow[]} rows Frames in order.
  * @param {number} minSpeed Speed threshold in units per second.
  * @returns {Run[]} The runs, in order.
@@ -88,7 +92,7 @@ export function findRuns(rows, minSpeed) {
   };
   for (const row of rows) {
     const { pos, vel } = row.overlay;
-    if (pos && vel && vel.horizontal > minSpeed) current.push(row);
+    if (pos && vel && vel.total > minSpeed) current.push(row);
     else close();
   }
   close();
@@ -107,9 +111,9 @@ function describeRun(rows) {
     start: rows[0].t,
     duration: rows.at(-1).t - rows[0].t,
     peakSpeed: Math.max(...rows.map((r) => r.overlay.vel.total)),
-    peakHorizontal: Math.max(...rows.map((r) => r.overlay.vel.horizontal)),
-    distance: Math.hypot(last.x - first.x, last.y - first.y),
-    rise: Math.max(...rows.map((r) => r.overlay.pos.z)) - first.z,
+    peakInParens: Math.max(...rows.map((r) => r.overlay.vel.inParens)),
+    cameraTravel: Math.hypot(last.x - first.x, last.y - first.y),
+    cameraRise: Math.max(...rows.map((r) => r.overlay.pos.z)) - first.z,
   };
 }
 
@@ -120,7 +124,7 @@ function describeRun(rows) {
  */
 export function framesCsv(rows) {
   const header =
-    'frame,t,ok,min_score,pos_x,pos_y,pos_z,pitch,yaw,roll,speed,speed_h,arc_lit_deg,arc_segments,arc_rgb';
+    'frame,t,ok,min_score,cam_x,cam_y,cam_z,pitch,yaw,roll,speed,speed_parens,arc_lit_deg,arc_segments,arc_rgb';
   const lines = rows.map(({ frame, t, overlay: o, arc }) => {
     const ok = Boolean(o.pos && o.ang && o.vel);
     const segs = arc.segments.map((s) => `${s.from}-${s.to}`).join(' ');
@@ -137,7 +141,7 @@ export function framesCsv(rows) {
       o.ang?.yaw ?? '',
       o.ang?.roll ?? '',
       o.vel?.total ?? '',
-      o.vel?.horizontal ?? '',
+      o.vel?.inParens ?? '',
       arc.litDegrees,
       segs,
       rgb,
@@ -157,9 +161,9 @@ export function summarizeRuns(runs) {
   for (const key of /** @type {const} */ ([
     'duration',
     'peakSpeed',
-    'peakHorizontal',
-    'distance',
-    'rise',
+    'peakInParens',
+    'cameraTravel',
+    'cameraRise',
   ])) {
     out[key] = summarize(runs.map((r) => r[key]));
     if (key !== 'duration') {
@@ -183,7 +187,8 @@ if (isMain) {
   }
   const out = values.out ?? path.join('.local', 'parity', path.parse(video).name);
   fs.mkdirSync(out, { recursive: true });
-  const { fps, rows } = await readFrames(video);
+  const { fps, overlayFound, rows } = await readFrames(video);
+  if (!overlayFound) console.warn('no cl_showpos overlay found: only the arc is measured');
   const runs = findRuns(rows, Number(values['min-speed']));
   const readable = rows.filter((r) => r.overlay.pos && r.overlay.ang && r.overlay.vel).length;
   fs.writeFileSync(path.join(out, 'frames.csv'), framesCsv(rows));
@@ -191,6 +196,7 @@ if (isMain) {
   const summary = {
     video,
     fps,
+    overlayFound,
     frames: rows.length,
     readable,
     runs: runs.length,
