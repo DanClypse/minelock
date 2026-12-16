@@ -7,7 +7,7 @@ Humans must be able to continue this project without AI. Everything you do follo
 A Minecraft mod (id `minelock`) that brings Deadlock's universal movement tech (stamina, dashes, air jumps, sliding, mantling, wall jumps, air strafing) to Minecraft 26.1.2 on Fabric, designed around an over the shoulder third person camera. No runtime dependencies: players install only Fabric Loader and MineLock. NeoForge and Forge come later. An unofficial fan project, not affiliated with or endorsed by Valve. MIT license. Repository: `DanClypse/minelock`.
 
 - Precedence: the kit (this file, `CONTRIBUTING.md`, `.claude/rules/`, skills, hooks, global rules in `~/.claude/`) first, then the project's rule files, then sensible defaults stated in one line each.
-- Domain rules: `.claude/rules/minecraft.md` (engineering, build), `.claude/rules/minelock.md` (scope, Valve's terms, camera, multiplayer, interface, how to define the mod), `.claude/rules/java.md`. Testing: the `mod-testing` skill.
+- Domain rules: `.claude/rules/minecraft.md` (engineering, build), `.claude/rules/minelock.md` (scope; Valve's terms, with what may be automated around Deadlock: setup cfgs and reading captures, never playing; camera; multiplayer; interface; how to define the mod), `.claude/rules/java.md`. Testing: the `mod-testing` skill.
 
 ## Order of work
 

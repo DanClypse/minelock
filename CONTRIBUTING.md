@@ -9,7 +9,7 @@ MineLock is a Minecraft mod (id `minelock`) that brings Deadlock's universal mov
 Rules that every contributor follows, written for agents but binding on everyone:
 
 - [.claude/rules/minecraft.md](.claude/rules/minecraft.md): engineering rules (verify every API in the decompiled sources, `common` plus loader modules, no runtime dependencies, mixin order, sides and threads, server authority, render API only, stable contracts, build and versions).
-- [.claude/rules/minelock.md](.claude/rules/minelock.md): scope, the research limits that Valve's terms set, camera and controls, multiplayer and configuration, interface parity, and how the spec, design and roadmap are defined.
+- [.claude/rules/minelock.md](.claude/rules/minelock.md): scope, the research limits that Valve's terms set (in Deadlock, setup cfgs and reading captures are automated; playing never is), camera and controls, multiplayer and configuration, interface parity, and how the spec, design and roadmap are defined.
 - [.claude/rules/java.md](.claude/rules/java.md): Javadoc, packages, comments and tests in Java.
 - [.claude/skills/mod-testing/SKILL.md](.claude/skills/mod-testing/SKILL.md): test levels, the movement course, Prism Launcher and server runs, and the evidence a PR needs.
 
