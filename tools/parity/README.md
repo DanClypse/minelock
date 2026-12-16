@@ -1,0 +1,57 @@
+# Deadlock measurement tools
+
+Developer tools that turn the owner's Deadlock recordings into the numbers in `docs/PARITY.md`. They are never shipped with the mod and players never need them. The rules for what may be automated around Deadlock are in `.claude/rules/minelock.md`: these tools set up scenarios and read recordings; the owner performs every movement by hand.
+
+Requirements: Node.js, `ffmpeg` and `ffprobe` on `PATH`, and Courier New (`C:/Windows/Fonts/cour.ttf`), the font of Deadlock's `cl_showpos` overlay.
+
+## Setup cfgs
+
+`cfg/` holds the console scripts the owner copies to `game\citadel\cfg` under the Deadlock folder and runs with `exec`. They only set up scenarios (map, hero, position, view, cheats, overlay, logging); none contains a movement input.
+
+| Cfg                        | What it does                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `minelock_setup.cfg`       | Cheats on, `cl_showpos 1`, default time scale and stamina, Kelvin (`selecthero hero_kelvin`) |
+| `minelock_binds.cfg`       | Keypad binds: 0 setup, 1 to 9 stations, Enter logs the position (`getpos_exact`)             |
+| `minelock_unbind.cfg`      | Removes those binds                                                                          |
+| `minelock_station_<n>.cfg` | Teleports to station n and turns off the noclip that the teleport turns on                   |
+| `minelock_probe*.cfg`      | Capability probes of issue 18; their results are on that issue                               |
+
+What the probes established:
+
+- `map` must be its own step: commands after it in the same cfg run before the level loads and can leave the player without a hero. Loading a map can also skip hero selection; `selecthero hero_kelvin` recovers.
+- `setpos_exact` and `setang_exact` work and hold still without input, but the teleport turns noclip on.
+- `getpos_exact` logs the feet position as `setpos_exact x y z;setang_exact pitch yaw roll`.
+- The `cl_showpos` overlay shows the camera position (third person, behind the hero), the view angles and the speed in Source units per second (39.37 units are one meter).
+- `host_timescale` and `citadel_rapid_stamina_regen` take effect with cheats on.
+- In-game demo playback does not apply the recorded snapshots, so captures are screen recordings (OBS) of live play.
+
+## Capture
+
+Record with OBS at 60 fps or more, output resolution equal to the game's resolution, with `cl_showpos 1` visible and the console closed. Save each recording in `.local/reference/measurements/<issue>/`. Each measurement issue has its own checklist: which station, which move, how many repetitions.
+
+## Extraction
+
+```bash
+node tools/parity/extract.mjs <video> [--out <dir>] [--min-speed 20]
+```
+
+Writes to `.local/parity/<video name>/` unless `--out` is given:
+
+- `frames.csv`: per frame, the overlay values (camera position, view angles, speed and the value in parentheses), whether all three lines parsed, the lowest character match score, and the stamina arc's lit angles and colors.
+- `runs.json`: each movement run (consecutive frames above `--min-speed`): start, duration, peak speeds, horizontal travel and rise.
+- `summary.json`: median, range, spread and count of each run measure, in units and in meters.
+
+How it reads: ffmpeg decodes the overlay region and the arc region of every frame. Each overlay character cell is compared with Courier New glyphs rendered by ffmpeg's `drawtext` at the same size; a line counts only when it has the overlay's exact format, which rejects most misreads. The arc is sampled on a ring under the screen center and compared with the background just inside and outside it, so it reads best against plain backgrounds. Geometry constants come from the owner's 3440x1440 screenshots and scale with the frame height.
+
+## OCR error
+
+```bash
+node tools/parity/label.mjs export <video> --count 10   # frames plus an empty labels.csv
+node tools/parity/label.mjs score <dir>                 # after typing the values into labels.csv
+```
+
+`score` prints the field and character error rates and every mismatch. The rate goes into the PR or issue that reports a measurement.
+
+## Tests
+
+`npm run test:parity`. The end to end test renders an overlay into a compressed video and is skipped where ffmpeg or Courier New is missing.
