@@ -62,7 +62,7 @@ The cost of each action, in points:
 On the ground, the dash key moves the player a fixed distance in the direction of movement input at a constant speed.
 
 - AC-16: Given a standing player on flat ground, when they press dash while holding any movement key or pair of keys, then they travel 6.35 blocks in that direction over 14 ticks at a constant speed, whatever their speed before (PARITY, ground dash 10 m, 0.68 s, times `s`).
-- AC-17: Given a dashing player, when the dash ends, then they move at walking speed.
+- AC-17: Given a dashing player, when the dash ends, then a player holding a movement key moves at walking speed, and a player holding none keeps the dash's speed on that tick and then slows by vanilla's ground friction, with no drop to walking speed (PARITY, ground friction, no key held: measured with no drop at the end; MineLock keeps vanilla's ground acceleration and friction, as the Clarifications choose; [#21](https://github.com/DanClypse/minelock/issues/21)).
 - AC-18: Given a player on the ground or in the air with no movement key held and no horizontal speed, when they press dash, then no dash happens, stamina does not change and no failed action feedback plays (PARITY, dashing behavior: a dash needs a direction).
 - AC-19: Given a dash toward a wall 3 blocks away, then the player stops at the wall and never passes through or into blocks.
 
