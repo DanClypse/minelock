@@ -22,7 +22,8 @@
  * @property {number} recording Index of the recording used, from 0.
  * @property {number} offset Seconds added after anchoring on the start press: the median
  *   delay from a station key press to the teleport it causes on screen, 0 when no station
- *   key was pressed.
+ *   key was pressed. Usually negative, because OBS writes its first frame a little after the
+ *   start press.
  * @property {number[]} lags Each station press's delay to its teleport, seconds.
  * @property {KeyEvent[]} events The recording's events in video time.
  */
@@ -121,12 +122,15 @@ export function findTeleports(rows, minJump = 200) {
 
 /**
  * Places one recording's key events on the video's timeline. The start hotkey press is time 0;
- * then the median delay from each station key press to the teleport that follows it within
- * `window` seconds is added, so each event lands where its effect first shows on screen.
+ * then the median delay from each station key press to the nearest teleport within `window`
+ * seconds, before or after it, is added, so each event lands where its effect first shows on
+ * screen. A teleport can show before its press in start press time, because the video starts a
+ * little after the start press.
  * @param {KeyEvent[]} events Events in log time.
  * @param {Recording} recording The recording that made the video.
  * @param {number[]} teleports Teleport times in the video, seconds.
- * @param {number} [window] Longest delay from a station press to its teleport; 0.5 s by default.
+ * @param {number} [window] Largest gap between a station press and its teleport, either way;
+ *   0.5 s by default.
  * @returns {Omit<Alignment, 'recording'>} Offset, delays and the events in video time.
  */
 export function alignKeys(events, recording, teleports, window = 0.5) {
@@ -135,8 +139,11 @@ export function alignKeys(events, recording, teleports, window = 0.5) {
   const lags = [];
   for (const e of shifted) {
     if (!e.down || !STATION_KEYS.includes(e.key)) continue;
-    const hit = teleports.find((t) => t >= e.t && t <= e.t + window);
-    if (hit !== undefined) lags.push(hit - e.t);
+    const nearest = teleports.reduce(
+      (best, t) => (Math.abs(t - e.t) < Math.abs(best - e.t) ? t : best),
+      Infinity,
+    );
+    if (Math.abs(nearest - e.t) <= window) lags.push(nearest - e.t);
   }
   const sorted = [...lags].sort((a, b) => a - b);
   const offset = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : 0;

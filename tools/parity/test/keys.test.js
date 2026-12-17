@@ -66,6 +66,14 @@ test('alignKeys anchors on the start press, then on the teleport delay', () => {
   assert.equal(keysCsv(aligned.events.slice(0, 1)), 't,key,state,injected\n0.0500,f13,down,1\n');
 });
 
+test('alignKeys finds a teleport that shows before its press', () => {
+  const { events } = parseKeyLog(LOG);
+  // The video starts 38 ms after F13, so the teleport of kp1 shows at 1.962 s in F13 time.
+  const aligned = alignKeys(events, findRecordings(events)[0], [1.962]);
+  assert.equal(aligned.lags.length, 1);
+  assert.ok(Math.abs(aligned.offset + 0.038) < 1e-9);
+});
+
 test('alignKeys keeps the start press anchor when no teleport follows a station key', () => {
   const { events } = parseKeyLog(LOG);
   const aligned = alignKeys(events, findRecordings(events)[0], []);
