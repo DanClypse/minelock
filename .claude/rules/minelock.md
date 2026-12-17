@@ -39,6 +39,15 @@ Valve's Steam Subscriber Agreement (section 2.G) does not allow reverse engineer
 - Never put Valve's code, assets (models, textures, sounds, icons, fonts) or wiki text into the repository or the mod. Values are written as facts with their source; behavior is implemented from its description, in our own code.
 - Parity means the same feel and proportions in Minecraft's world, not identical numbers: the design defines how distances, speeds and times convert (player height against hero height, ticks against seconds) and applies that conversion everywhere.
 
+Deadlock has no official map tools and no Workshop, and custom maps need unofficial toolkits plus changes to the game's own files. Valve's Steam Subscriber Agreement, section 4.C, also forbids scripts, bots, macros and other non-human-controlled systems from interacting with its content. So: automate everything around the game, never the playing.
+
+- Allowed: config files you write for me to run with `exec`, named `minelock_*.cfg`, placed only in `game\citadel\cfg` under `DEADLOCK_DIR`. Creating them is the one change allowed under `DEADLOCK_DIR`. They may contain console commands that set up a scenario (map, hero, position, view angle, cheat settings, overlays, logging) and binds that run those commands when I press a key. List every file you created in `CLAUDE.local.md` so they can be removed.
+- Allowed: the launch options `-console -condebug`, which I set in Steam, so the console's output lands in `console.log`, which you may read.
+- Allowed: reading my recordings and screenshots, and the console log, with your own tools (ffmpeg, OCR, image analysis), outside the game.
+- Allowed: a key logger of our own (`tools/parity/keys.ps1`) that I start outside the game while I measure. It only listens: it timestamps my presses and releases of the movement keys, the keypad keys and the recording hotkeys, and writes them under `.local/`. It never sends, blocks or changes a key, logs no other keys, and never reads the game's memory or files.
+- Not allowed: anything that presses keys, moves the mouse or plays for me in Deadlock, inside or outside the game. That includes computer use, AutoHotkey-style tools, and in-game aliases or binds that chain movement inputs (`+jump`, `+forward`, dash, crouch). I perform every movement by hand. Computer use stays allowed for Minecraft, Prism, OBS and your own tools.
+- Not allowed: installing maps or other addons in Deadlock, or editing any existing file under `DEADLOCK_DIR` (`gameinfo.gi` included). A custom map comes back only as a question issue for me, if a measurement cannot be done any other way.
+
 Anything this block does not clearly allow: stop and ask the project owner.
 
 ## Camera and controls
