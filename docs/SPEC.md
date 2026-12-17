@@ -105,10 +105,10 @@ A jump inside a window during a ground dash launches far and high for one more p
 
 > Jumping, including midair jumps (count from Deadlock's base, configurable).
 
-The ground jump is vanilla's. Each airtime allows one air jump at 75% of the jump's speed.
+The ground jump is vanilla's. Each airtime allows one air jump, which launches far faster than the ground jump.
 
 - AC-33: Given a player on the ground, when they jump, then they rise 1.25 blocks, as in vanilla.
-- AC-34: Given an airborne player, when they press jump, then their vertical speed is set to 0.315 b/t (75% of the jump's), they reach 0.76 blocks above that point, and 1 point is spent (PARITY, air jump 75%).
+- AC-34: Given an airborne player, when they press jump, then their vertical speed is set to 0.707 b/t upward whether they were rising or falling, they reach 3.18 blocks above that point, and 1 point is spent (PARITY, air jump speed: 505 u/s measured, against the jump's 300 u/s, times vanilla's 0.42; [#22](https://github.com/DanClypse/minelock/issues/22)).
 - AC-35: Given a player who has used their air jumps, when they press jump in the air away from walls, then nothing happens and the failed action feedback plays.
 - AC-36: Given the server option `airJumps` set to 0 to 5, then each airtime allows that many air jumps (default 1).
 - AC-37: Given a player who walks off a ledge, when they press jump within 3 ticks, then they make a ground jump, not an air jump (PARITY, coyote time 0.15 s).
@@ -443,6 +443,7 @@ The Controls page lists MineLock's key bindings and the restore button of AC-100
 | Sprint and field of view     | vanilla widens the view while sprinting                              | MineLock's automatic sprint does not change the field of view (AC-129); other vanilla effects follow vanilla's FOV effects slider                                                                                                                                                                                                |
 | Arc outline                  | Deadlock draws none                                                  | a dark edge by default, for snow and sky; can be turned off                                                                                                                                                                                                                                                                      |
 | Failed air jump drag penalty | in the data, units unclear                                           | left out; see Non-goals                                                                                                                                                                                                                                                                                                          |
+| Air jump speed               | the data's 75% of the ground jump (225 u/s) or the measured 505 u/s  | the measured 505 u/s, chosen by the owner ([#22](https://github.com/DanClypse/minelock/issues/22)). With vanilla fall damage measured from the air jump (AC-39), an air jump at the top of a ground jump falls 4.43 blocks and costs 1 damage; at the top of a dash jump, 5.51 blocks and 2 damage                               |
 
 ## Non-goals
 
