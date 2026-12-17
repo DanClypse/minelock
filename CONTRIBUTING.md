@@ -50,6 +50,7 @@ Once per repository, and again whenever `.github/required-checks.txt` changes, a
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `npm run check`                                    | Everything below. CI runs it on every PR.                                                                 |
 | `npm run check:kit`                                | ESLint (JavaScript), Prettier, text style, kit tests in `tools/test/`                                     |
+| `npm run test:parity`                              | Tests of the Deadlock measurement tools in `tools/parity/` (dev only)                                     |
 | `npm run check:project`                            | `./gradlew check`: Spotless, javac (warnings and missing Javadoc fail), JUnit, headless server game tests |
 | `npm run format`                                   | Prettier on Markdown, JSON, YAML and JavaScript                                                           |
 | `./gradlew spotlessApply`                          | Format Java                                                                                               |
@@ -170,7 +171,7 @@ This project started from a Git workflow kit. Its files keep the workflow workin
 
 - `.claude/hooks/`, `.claude/settings.json`, `.claude/required-reading.json` (projects add their own rules to it), `.claude/skills/` (`git-workflow`, `roadmap`, `release`, `diagrams`, `project-setup`)
 - `.husky/`, `commitlint.config.js`, `scripts/check-text.mjs`, `scripts/setup-github.sh`, `.github/required-checks.txt` (projects add their own checks to it)
-- `tools/` (text style rules, ESLint plugin, kit tests), the `pr-meta` and `kit-windows` jobs in `.github/workflows/ci.yml`
+- `tools/` (text style rules, ESLint plugin, kit tests; `tools/parity/`, the Deadlock measurement tools, is MineLock's own), the `pr-meta` and `kit-windows` jobs in `.github/workflows/ci.yml`
 - The `check:kit` and `test:kit` scripts in `package.json`
 
 `tools/test/kit-contract.test.js` fails if an adaptation removes one of these guardrails.
