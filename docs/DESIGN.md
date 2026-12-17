@@ -108,7 +108,7 @@ Every place MineLock enters Minecraft. Order of preference: an entrypoint or pub
 | H-13 | B    | `LivingEntity.travelInAir`, the final `setDeltaMovement`                                                            | `@WrapOperation`                                          | MineLock horizontal decay: air drag, slide friction, constant dash                  | AC-127, AC-44                |
 | H-14 | B    | `LivingEntity.getEffectiveGravity`                                                                                  | `@ModifyReturnValue`                                      | no gravity while an air dash holds altitude or during a mantle                      | AC-20, AC-52                 |
 | H-15 | B    | `LivingEntity.jumpFromGround`, `addDeltaMovement`                                                                   | `@WrapOperation`                                          | drop the sprint jump boost while mechanics are on (D-06)                            | AC-70                        |
-| H-16 | B    | `Player.isStayingOnGroundSurface`                                                                                   | `@ModifyReturnValue`                                      | no edge stop while sliding                                                          | REQ-SLIDE-02                 |
+| H-16 | B    | `Player.isStayingOnGroundSurface`                                                                                   | `@ModifyReturnValue`                                      | no edge stop while sliding, on the client and in the server's re-run of the move    | REQ-SLIDE-02                 |
 | H-17 | S    | `ServerPlayer.checkMovementStatistics`, `causeFoodExhaustion`                                                       | `@WrapOperation`                                          | `sprintHunger` false                                                                | AC-05                        |
 | H-18 | B    | `DiscardedPayload.codec(Identifier, int)`, head                                                                     | `@Inject` cancellable                                     | return MineLock's codec for `minelock:m`                                            | REQ-MP-01                    |
 | H-19 | S    | `ServerGamePacketListenerImpl.handleCustomPayload`, head                                                            | `@Inject`                                                 | dispatch MineLock payloads on the server thread                                     | AC-110                       |
@@ -129,8 +129,10 @@ Every place MineLock enters Minecraft. Order of preference: an entrypoint or pub
 | H-34 | C    | `Minecraft.<init>`, the `PackRepository` constructor's sources                                                      | `@ModifyArg`                                              | required built in resource pack (language, sounds)                                  | AC-125                       |
 | H-35 | C    | `OptionsScreen.init`, before `layout.addToContents`                                                                 | `@Inject` with `@Local RowHelper`                         | config screen button                                                                | AC-115                       |
 | H-36 | S    | `Commands.<init>`, tail                                                                                             | `@Inject`                                                 | `/minelock course`                                                                  | D-16                         |
+| H-37 | S    | `ServerGamePacketListenerImpl.aboveGroundTickCount`                                                                 | `@Accessor`                                               | reset the floating count when an air action is accepted                             | AC-24, AC-36                 |
+| H-38 | S    | `PlayerList.respawn`, tail; `ServerPlayer.teleport(TeleportTransition)` to another level, tail                      | `@Inject`                                                 | restart the session's state and send a correction                                   | AC-07, AC-110                |
 
-Hooks H-11 to H-16 run on both sides but act only on a player whose movement is predicted, which is the local player; server players run no MineLock velocity code (D-01). The test mod `minelock-test` adds one test only mixin: a latency injector on `Connection.send` for RISK-01.
+Hooks H-11 to H-15 run on both sides but act only on a player whose movement is predicted, which is the local player; server players run no MineLock velocity code (D-01). H-16 acts on both sides: `handleMovePlayer` re-runs each move with `MoverType.PLAYER`, which `Player.maybeBackOffFromEdge` covers, and the server knows the shift key from `handlePlayerInput`, so on the server H-16 answers from its copy of the client's state, and a slide goes over an edge on both sides. The test mod `minelock-test` adds one test only mixin: a latency injector on `Connection.send` for RISK-01.
 
 ## Modules
 
@@ -146,7 +148,7 @@ Hooks H-11 to H-16 run on both sides but act only on a player whose movement is 
 | `fabric` main `compat/mc`        | adapters from Minecraft to `common`: `WorldProbe` on `CollisionGetter`, buffers on `FriendlyByteBuf`, attribute modifiers | Minecraft, `common`           |
 | `fabric` main `server`           | session per connection, validation, stamina spend, fall reset, attributes, sounds and particles for other players         | `compat/mc`, `core.validate`  |
 | `fabric` main `course`           | builds the movement course; used by `/minelock course` and the game tests                                                 | Minecraft                     |
-| `fabric` main `mixin`            | H-11 to H-19, H-21, H-22, H-36                                                                                            | `server`, `compat/mc`         |
+| `fabric` main `mixin`            | H-11 to H-19, H-21, H-22, H-36 to H-38                                                                                    | `server`, `compat/mc`         |
 | `fabric` client `movement`       | `ClientMovementController`: keys to core, prediction, payloads, corrections, local sounds and particles                   | `core`, `net`, `compat/mc`    |
 | `fabric` client `camera`         | `ShoulderCamera`: cycle, offset, collision, smoothing, aim point, fade                                                    | `common` `camera`             |
 | `fabric` client `hud`            | `StaminaArc` render element, failed action label, layout against vanilla HUD                                              | `common` `hud`                |
@@ -160,7 +162,7 @@ Hooks H-11 to H-16 run on both sides but act only on a player whose movement is 
 
 ### Per player state
 
-`MovementState` is one mutable object per player, allocated at join and reused every tick: state id, ticks in state, stamina (double), wall jump slow timers (2), air jumps and air dashes used, down dash used, coyote ticks, jump gap ticks, slide cooldown, low friction ticks, wall jump fatigue ticks and sideways lock ticks, dash direction and tick, last client tick. The client keeps it on `ClientMovementController`; the server keeps a copy for each MineLock session. A new `ServerPlayer` after death or a dimension change starts a new state with full stamina; the session (handshake, settings, client tick count) lives on the connection and survives.
+`MovementState` is one mutable object per player, allocated at join and reused every tick: state id, ticks in state, stamina (double), wall jump slow timers (2), air jumps and air dashes used, down dash used, coyote ticks, jump gap ticks, slide cooldown, low friction ticks, wall jump fatigue ticks and sideways lock ticks, dash direction and tick, last client tick. The client keeps it on `ClientMovementController`; the server keeps a copy for each MineLock session. On respawn and on a change of dimension (H-38), the server restarts its copy (full stamina, counters cleared, state from the ground under the player) and sends a correction, and the client restarts from it, whichever player objects the game rebuilt. The session (handshake, settings, client tick count) lives on the connection and survives.
 
 ### Config files
 
@@ -170,12 +172,12 @@ Hooks H-11 to H-16 run on both sides but act only on a player whose movement is 
 
 One channel, `minelock:m`, protocol version 1. Each payload starts with a type byte.
 
-| Type | Name       | Direction | Fields                                                                                                               | Size                  |
-| ---- | ---------- | --------- | -------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| 0    | hello      | C to S    | protocol (varint)                                                                                                    | about 15 bytes in all |
-| 1    | settings   | S to C    | protocol, every server key and locked client key, in a fixed order                                                   | about 150 bytes, once |
-| 2    | action     | C to S    | client tick (varint), action (byte), direction yaw (short, 1/65536 turns), flags (byte: crouch, jump, sideways sign) | about 22 bytes in all |
-| 3    | correction | S to C    | client tick, stamina, counters, timers, state id                                                                     | about 40 bytes, rare  |
+| Type | Name       | Direction | Fields                                                                                                                                                                      | Size                  |
+| ---- | ---------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 0    | hello      | C to S    | protocol (varint)                                                                                                                                                           | about 15 bytes in all |
+| 1    | settings   | S to C    | protocol, every server key and locked client key, in a fixed order                                                                                                          | about 150 bytes, once |
+| 2    | action     | C to S    | client tick (varint), action (byte: every action, and every slide or mantle start and end), direction yaw (short, 1/65536 turns), flags (byte: crouch, jump, sideways sign) | about 22 bytes in all |
+| 3    | correction | S to C    | client tick, stamina, counters, timers, state id                                                                                                                            | about 40 bytes, rare  |
 
 "In all" counts the packet id and the channel name. Moves, poses and positions stay in vanilla packets.
 
@@ -202,7 +204,8 @@ See [Action validation](flows/action-validation.md).
 3. On an action payload, `ActionValidator` checks it against the server copy at that client tick: state and timers allow it, stamina covers the cost, counters have room, and the world agrees (a collision query for ground, wall or ledge). Accepted: the server spends stamina, applies server effects and plays sounds and particles for other players. Refused: the server sends a correction with its copy and calls `teleport` to the last accepted position (AC-110).
 4. On a correction, the client replaces its state with the snapshot and replays its own stored inputs from that client tick to now (at most 20 ticks of history), so timers and stamina match; position comes from vanilla's teleport.
 5. `SpeedEnvelope` (H-22) keeps a leaky bucket of horizontal displacement above the ceiling the accepted actions allow: each accepted impulse raises the ceiling to its speed, which then decays by the state's drag, never below vanilla's sprint jump speed. Over 1 block of excess: correction and teleport. It pauses during the grace after an impulse, while riding, fall flying, in creative or spectator mode and after a riptide.
-6. Tick budget: the count of tick end packets may run ahead of server ticks since join by at most 20; extra tick ends do not advance refill or timers.
+6. Floating: vanilla kicks a player who stays above the ground for 80 ticks without falling. Each accepted air dash, air jump, wall jump and mantle resets that count through H-37, so chains that `airJumps` and `airDashes` up to 5 allow never trip it, while a client that floats without accepted actions still does.
+7. Tick budget: the count of tick end packets may run ahead of server ticks since join by at most 20; extra tick ends do not advance refill or timers.
 
 ### Errors
 
@@ -352,7 +355,7 @@ Choice: the table under [Conversion](#conversion), applied to every value. Becau
 
 ### D-06: No sprint jump boost while mechanics are on
 
-Choice: H-15 removes the 0.2 b/t boost vanilla adds to a sprinting jump. Because: with automatic sprint and MineLock's low air drag, each bunnyhop would add 0.2 b/t without limit, against AC-70's raw bunnyhop that keeps speed rather than gains it. Not used: capping speed after the boost (hides the cause and fights the air dash cap of AC-21).
+Choice: H-15 removes the 0.2 b/t boost vanilla adds to a sprinting jump. Because: with automatic sprint and MineLock's low air drag, each bunnyhop would add 0.2 b/t without limit (RISK-17), far past the speeds the spec allows, such as AC-21's cap; AC-70's raw bunnyhop keeps the landing speed and needs no boost. Not used: capping speed after the boost (hides the cause and fights the air dash cap of AC-21).
 
 ### D-07: Vanilla states suspend MineLock, and elytra wins the jump
 
@@ -415,16 +418,16 @@ Choice: H-09 and H-10 sprint in any direction of input; H-29 removes the sprint'
 | Id      | Scenario                                                                    | Required behavior                                                                   | Test                                                                  |
 | ------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | RISK-01 | 100 ms round trip with jitter; the server sees actions late                 | no correction for dash, dash jump, wall jump on flat ground                         | client game test `LatencyGameTest` with the latency injector, AC-111  |
-| RISK-02 | modified client sends dashes with too little stamina                        | refused, stamina and position corrected within 2 ticks                              | `ActionValidatorTest`, server game test, AC-110                       |
+| RISK-02 | modified client sends dashes with too little stamina                        | refused, stamina and position corrected within 2 ticks                              | `ActionValidatorTest`, client game test, AC-110                       |
 | RISK-03 | dash spam: actions faster than allowed, or a tick end flood to refill       | cooldowns enforced; tick ends beyond the budget advance nothing                     | `ActionValidatorTest.tickBudget`                                      |
-| RISK-04 | wall climb: endless wall jumps up one wall                                  | fatigue and costs apply on the server; a wall jump with no wall in reach is refused | `ActionValidatorTest.wallJump`, server game test on the course        |
+| RISK-04 | wall climb: endless wall jumps up one wall                                  | fatigue and costs apply on the server; a wall jump with no wall in reach is refused | `ActionValidatorTest.wallJump`, client game test on the course        |
 | RISK-05 | fake ground: the client reports landing to reset air jumps                  | counters reset only when a collision query finds ground under the player            | `ActionValidatorTest.groundCheck`                                     |
 | RISK-06 | speed hack inside vanilla's 10 b/t limit                                    | the envelope corrects more than 1 block of excess                                   | `SpeedEnvelopeTest`                                                   |
 | RISK-07 | jump in the air with an elytra                                              | elytra flight starts, no air jump, no stamina spent                                 | client game test `SuspendedStatesGameTest`                            |
 | RISK-08 | swimming, riding, ladders, powder snow, creative flight                     | vanilla movement, no action, stamina refills                                        | `SuspendedStatesGameTest`, `MovementCoreTest.suspended`               |
-| RISK-09 | sneaking at an edge; sliding to an edge                                     | crouch stops at edges (AC-06); a slide goes over                                    | server game test on the course                                        |
-| RISK-10 | fall damage modes                                                           | AC-39 and AC-40 for each mode                                                       | server game test `FallDamageGameTest`                                 |
-| RISK-11 | floating kick: air dash altitude hold, mantle, chained moves                | no kick; the longest chain without falling is about 30 ticks, under 80              | server game test `FloatingKickGameTest`                               |
+| RISK-09 | sneaking at an edge; sliding to an edge                                     | crouch stops at edges (AC-06); a slide goes over                                    | client game test `EdgeGameTest` on the course                         |
+| RISK-10 | fall damage modes                                                           | AC-39 and AC-40 for each mode                                                       | client game test `FallDamageGameTest`                                 |
+| RISK-11 | floating kick: air dash altitude hold, mantle, chained moves                | no kick, with `airJumps` and `airDashes` at 5                                       | client game test `FloatingKickGameTest`                               |
 | RISK-12 | "moved too quickly" or "moved wrongly" from vanilla checks during dashes    | no vanilla correction on the course                                                 | local dedicated server with a MineLock client, mod-testing level 8    |
 | RISK-13 | another camera mod is installed                                             | MineLock leaves the camera alone, the arc stays                                     | `CompatTest` with a fake loader answer, AC-97                         |
 | RISK-14 | another movement mod changes the same methods                               | start fails loudly or MineLock logs the conflict                                    | Prism run with each listed mod, mod-testing level 6                   |
@@ -435,12 +438,14 @@ Choice: H-09 and H-10 sprint in any direction of input; H-29 removes the sprint'
 | RISK-19 | singleplayer pause or `/tick freeze`                                        | no refill or timer advance without client ticks; no correction on resume            | client game test `PauseGameTest`                                      |
 | RISK-20 | allocations in the tick or frame path cause stutter                         | zero allocations per tick in core, validator and arc                                | `AllocationTest` with `ThreadMXBean` allocation counters              |
 | RISK-21 | budgets exceeded with many players                                          | AC-122 to AC-124                                                                    | `BudgetBenchmark` JUnit timing test, packet size test                 |
-| RISK-22 | death, respawn or dimension change in the middle of a dash or slide         | the new player starts in `Ground` or `Air` with full stamina; no stale state        | server game test `RespawnGameTest`                                    |
-| RISK-23 | knockback or an explosion during a dash                                     | the dash ends and the impulse wins; the envelope grace applies                      | server game test `KnockbackGameTest`                                  |
+| RISK-22 | death, respawn or dimension change in the middle of a dash or slide         | both sides restart from the server's correction with full stamina; no stale state   | client game test `RespawnGameTest`                                    |
+| RISK-23 | knockback or an explosion during a dash                                     | the dash ends and the impulse wins; the envelope grace applies                      | client game test `KnockbackGameTest`                                  |
 | RISK-24 | a hook throws                                                               | mechanics off for the session, vanilla movement continues, a log and a chat line    | `MovementCoreTest.failSafe`, client game test                         |
-| RISK-25 | stairs end a slope slide because the player drops between steps             | a slide survives up to 4 airborne ticks over drops of at most 0.6 blocks            | server game test on the course's stair runs, AC-46                    |
+| RISK-25 | stairs end a slope slide because the player drops between steps             | a slide survives up to 4 airborne ticks over drops of at most 0.6 blocks            | client game test on the course's stair runs, AC-46                    |
 | RISK-26 | the crosshair target differs from what the player hits in the shoulder view | outline and hit match the eye ray                                                   | client game test `AimGameTest`, AC-93                                 |
 | RISK-27 | the camera clips into blocks near walls                                     | never inside a block                                                                | client game test screenshots, AC-92                                   |
+
+The client game tests in this table run on a dedicated server context (`TestDedicatedServerContext`), so every move goes through `handleMovePlayer` and the payloads as in multiplayer.
 
 ## Budgets
 
