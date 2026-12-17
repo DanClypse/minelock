@@ -38,19 +38,32 @@ Saves go to the station last teleported to, station 1 when none was used since t
 
 ## Capture
 
-Record with OBS at 60 fps or more, output resolution equal to the game's resolution, with `cl_showpos 1` visible and the console closed. Save each recording in `.local/reference/measurements/<issue>/`. Each measurement issue has its own checklist: which station, which move, how many repetitions.
+Record with OBS at 120 fps (60 at least), output resolution equal to the game's resolution, with `cl_showpos 1` visible and the console closed. Save each recording in `.local/reference/measurements/<issue>/`. Each measurement issue has its own checklist: which station, which move, how many repetitions.
+
+## Key log
+
+Start the key log before recording, in its own PowerShell window, and leave it running for the whole session:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/parity/keys.ps1
+```
+
+It only listens: it stamps the presses and releases of W, A, S, D, Space, both Shifts, both Ctrls, F13 and F15 (OBS's start and stop hotkeys), keypad 0 to 9, keypad minus and keypad Enter with the performance counter, writes them to `.local/parity/keys/keys-<date>-<time>.csv` as they happen, and passes every key on unchanged. No other key is stored. Stop it with Ctrl+C or by closing the window. `-SelfTest` checks it without logging.
+
+One log can hold many recordings: each F13 press starts one and the next F15 press ends it. Extraction picks the recording whose length matches the video, takes its F13 press as time 0, then shifts every event by the median delay from a station key press to the teleport it causes on screen, so a key event lands on the frame where its effect first shows. Press a station key at least once per recording for that shift. Keys sent by software (macro keys, for instance) are marked `injected`.
 
 ## Extraction
 
 ```bash
-node tools/parity/extract.mjs <video> [--out <dir>] [--min-speed 20]
+node tools/parity/extract.mjs <video> [--out <dir>] [--min-speed 20] [--keys <key log>]
 ```
 
 Writes to `.local/parity/<video name>/` unless `--out` is given. A recording without the overlay (made for the arc only) gets the arc columns alone.
 
 - `frames.csv`: per frame, the overlay values (camera position, view angles, speed and the second speed value shown in parentheses, whose meaning is not confirmed yet), whether all three lines parsed, the lowest character match score, and the stamina arc's lit angles and colors.
 - `runs.json`: each movement run (consecutive frames above `--min-speed`): start, duration, peak speeds, and the camera's horizontal travel and rise. The camera follows the hero only while its offset stays the same (same view angles, no crouch, slide or nearby wall), so hero positions, heights and reach come from `getpos_exact` (keypad Enter) and surveyed stations; the overlay gives speed and timing.
-- `summary.json`: median, range, spread and count of each run measure, in units and in meters.
+- `keys.csv` (with `--keys`): the recording's key events in video time; each run in `runs.json` also lists the events from one second before it to its end.
+- `summary.json`: median, range, spread and count of each run measure, in units and in meters, and with `--keys`, which recording was used, the shift and the station delays it came from.
 
 How it reads: ffmpeg decodes the overlay region and the arc region of every frame. Each overlay character cell is compared with Courier New glyphs rendered by ffmpeg's `drawtext` at the same size; a line counts only when it has the overlay's exact format, which rejects most misreads. The arc is sampled on a ring under the screen center and compared with the background just inside and outside it, so it reads best against plain backgrounds. Geometry constants come from the owner's 3440x1440 screenshots and scale with the frame height.
 

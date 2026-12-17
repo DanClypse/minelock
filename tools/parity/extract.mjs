@@ -2,12 +2,20 @@
 // Extracts per-frame overlay values and stamina arc state from a Deadlock recording, then
 // summarizes each movement run. Developer tool for docs/PARITY.md; never shipped with the mod.
 //
-// Usage: node tools/parity/extract.mjs <video> [--out <dir>] [--min-speed <u/s>]
+// Usage: node tools/parity/extract.mjs <video> [--out <dir>] [--min-speed <u/s>] [--keys <log>]
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { arcRect, readArc } from './lib/arc.mjs';
 import { cropFilter, probe, rgbFrames } from './lib/ffmpeg.mjs';
+import {
+  alignKeys,
+  findRecordings,
+  findTeleports,
+  keysCsv,
+  parseKeyLog,
+  pickRecording,
+} from './lib/keys.mjs';
 import { calibrate, overlayRect, readOverlay, renderTemplates } from './lib/ocr.mjs';
 import { UNITS_PER_METER, summarize } from './lib/stats.mjs';
 
@@ -32,6 +40,8 @@ import { UNITS_PER_METER, summarize } from './lib/stats.mjs';
  * @property {number} peakInParens Highest second speed value (in parentheses), units per second.
  * @property {number} cameraTravel Horizontal camera travel from the first to the last frame, units.
  * @property {number} cameraRise Highest camera height above the first frame, units.
+ * @property {import('./lib/keys.mjs').KeyEvent[]} [keys] Key events from one second before the
+ *   run to its end, in video time, when a key log was given.
  */
 
 /**
@@ -178,11 +188,17 @@ const isMain =
 if (isMain) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { out: { type: 'string' }, 'min-speed': { type: 'string', default: '20' } },
+    options: {
+      out: { type: 'string' },
+      'min-speed': { type: 'string', default: '20' },
+      keys: { type: 'string' },
+    },
   });
   const video = positionals[0];
   if (!video) {
-    console.error('usage: node tools/parity/extract.mjs <video> [--out <dir>] [--min-speed <u/s>]');
+    console.error(
+      'usage: node tools/parity/extract.mjs <video> [--out <dir>] [--min-speed <u/s>] [--keys <log>]',
+    );
     process.exit(2);
   }
   const out = values.out ?? path.join('.local', 'parity', path.parse(video).name);
@@ -190,6 +206,32 @@ if (isMain) {
   const { fps, overlayFound, rows } = await readFrames(video);
   if (!overlayFound) console.warn('no cl_showpos overlay found: only the arc is measured');
   const runs = findRuns(rows, Number(values['min-speed']));
+  // Key log: place the recording's events on the video and attach them to each run.
+  let keys = null;
+  if (values.keys) {
+    const { events } = parseKeyLog(fs.readFileSync(values.keys, 'utf8'));
+    const recordings = findRecordings(events);
+    const recording = pickRecording(recordings, rows.length / fps);
+    if (recording < 0) throw new Error(`no start hotkey press in ${values.keys}`);
+    const aligned = alignKeys(events, recordings[recording], findTeleports(rows));
+    for (const run of runs) {
+      run.keys = aligned.events.filter(
+        (e) => e.t >= run.start - 1 && e.t <= run.start + run.duration,
+      );
+    }
+    fs.writeFileSync(path.join(out, 'keys.csv'), keysCsv(aligned.events));
+    keys = {
+      log: values.keys,
+      recording,
+      recordingSeconds: recordings[recording].stop - recordings[recording].start,
+      offset: aligned.offset,
+      lags: aligned.lags,
+      events: aligned.events.length,
+    };
+    console.log(
+      `keys: recording ${recording}, ${aligned.events.length} events, offset ${aligned.offset.toFixed(3)} s from ${aligned.lags.length} teleports`,
+    );
+  }
   const readable = rows.filter((r) => r.overlay.pos && r.overlay.ang && r.overlay.vel).length;
   fs.writeFileSync(path.join(out, 'frames.csv'), framesCsv(rows));
   fs.writeFileSync(path.join(out, 'runs.json'), JSON.stringify(runs, null, 2) + '\n');
@@ -201,6 +243,7 @@ if (isMain) {
     readable,
     runs: runs.length,
     measures: summarizeRuns(runs),
+    keys,
   };
   fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   console.log(`${rows.length} frames (${readable} readable), ${runs.length} runs: ${out}`);

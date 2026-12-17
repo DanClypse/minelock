@@ -1,0 +1,156 @@
+// Reads the key log of tools/parity/keys.ps1 and places its events on a recording's timeline.
+
+/**
+ * One key press or release from the log.
+ * @typedef {object} KeyEvent
+ * @property {number} t Seconds: from the start of the log as read, or video time once aligned.
+ * @property {string} key Key name, such as `w`, `space`, `lshift`, `kp1` or `f13`.
+ * @property {boolean} down True for a press, false for a release.
+ * @property {boolean} injected True when Windows marks the event as sent by software.
+ */
+
+/**
+ * One OBS recording in the log: the start hotkey press and the next stop hotkey press.
+ * @typedef {object} Recording
+ * @property {number} start Log time of the start press (F13), seconds.
+ * @property {number} stop Log time of the stop press (F15), seconds, or Infinity when none.
+ */
+
+/**
+ * How a log was placed on a video.
+ * @typedef {object} Alignment
+ * @property {number} recording Index of the recording used, from 0.
+ * @property {number} offset Seconds added after anchoring on the start press: the median
+ *   delay from a station key press to the teleport it causes on screen, 0 when no station
+ *   key was pressed.
+ * @property {number[]} lags Each station press's delay to its teleport, seconds.
+ * @property {KeyEvent[]} events The recording's events in video time.
+ */
+
+/** Keys that run a station cfg, which teleports the hero; their presses anchor the timeline. */
+export const STATION_KEYS = Object.freeze([
+  'kp1',
+  'kp2',
+  'kp3',
+  'kp4',
+  'kp5',
+  'kp6',
+  'kp7',
+  'kp8',
+  'kp9',
+]);
+
+/**
+ * Parses a key log.
+ * @param {string} text Contents of a CSV written by `keys.ps1`.
+ * @returns {{ started: string | null, events: KeyEvent[] }} The log's start time as written
+ *   (ISO 8601, local time with offset) and its events in order.
+ */
+export function parseKeyLog(text) {
+  let started = null;
+  /** @type {KeyEvent[]} */
+  const events = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith('# started,')) started = line.slice('# started,'.length);
+    if (!line || line.startsWith('#') || line.startsWith('t_ms')) continue;
+    const [ms, key, state, injected] = line.split(',');
+    const t = Number(ms) / 1000;
+    if (!Number.isFinite(t) || !key || (state !== 'down' && state !== 'up')) continue;
+    events.push({ t, key, down: state === 'down', injected: injected === '1' });
+  }
+  return { started, events };
+}
+
+/**
+ * Finds the recordings in a log: each start hotkey press up to the next stop hotkey press.
+ * @param {KeyEvent[]} events Events in log time.
+ * @param {{ startKey?: string, stopKey?: string }} [keys] Hotkeys, F13 and F15 by default.
+ * @returns {Recording[]} The recordings, in order.
+ */
+export function findRecordings(events, { startKey = 'f13', stopKey = 'f15' } = {}) {
+  /** @type {Recording[]} */
+  const recordings = [];
+  for (const e of events) {
+    if (!e.down) continue;
+    if (e.key === startKey) recordings.push({ start: e.t, stop: Infinity });
+    const last = recordings.at(-1);
+    if (e.key === stopKey && last && last.stop === Infinity) last.stop = e.t;
+  }
+  return recordings;
+}
+
+/**
+ * Picks the recording whose length is closest to a video's.
+ * @param {Recording[]} recordings Recordings from {@link findRecordings}.
+ * @param {number} duration The video's length, seconds.
+ * @returns {number} Index of the closest recording, or -1 when there is none.
+ */
+export function pickRecording(recordings, duration) {
+  let best = -1;
+  let bestGap = Infinity;
+  recordings.forEach((r, i) => {
+    const gap = Number.isFinite(r.stop) ? Math.abs(r.stop - r.start - duration) : duration;
+    if (gap < bestGap) {
+      best = i;
+      bestGap = gap;
+    }
+  });
+  return best;
+}
+
+/**
+ * Finds teleports in a recording: a camera jump between consecutive readable frames farther
+ * than any movement covers in one frame.
+ * @param {{ t: number, overlay: { pos: { x: number, y: number, z: number } | null } }[]} rows
+ *   Frames in order, as from `readFrames` in `extract.mjs`.
+ * @param {number} [minJump] Smallest jump that counts, Source units; 200 by default.
+ * @returns {number[]} Video time of the first frame after each teleport, seconds.
+ */
+export function findTeleports(rows, minJump = 200) {
+  const times = [];
+  let last = null;
+  for (const row of rows) {
+    const p = row.overlay.pos;
+    if (!p) continue;
+    if (last && Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) > minJump) times.push(row.t);
+    last = p;
+  }
+  return times;
+}
+
+/**
+ * Places one recording's key events on the video's timeline. The start hotkey press is time 0;
+ * then the median delay from each station key press to the teleport that follows it within
+ * `window` seconds is added, so each event lands where its effect first shows on screen.
+ * @param {KeyEvent[]} events Events in log time.
+ * @param {Recording} recording The recording that made the video.
+ * @param {number[]} teleports Teleport times in the video, seconds.
+ * @param {number} [window] Longest delay from a station press to its teleport; 0.5 s by default.
+ * @returns {Omit<Alignment, 'recording'>} Offset, delays and the events in video time.
+ */
+export function alignKeys(events, recording, teleports, window = 0.5) {
+  const inside = events.filter((e) => e.t >= recording.start && e.t <= recording.stop);
+  const shifted = inside.map((e) => ({ ...e, t: e.t - recording.start }));
+  const lags = [];
+  for (const e of shifted) {
+    if (!e.down || !STATION_KEYS.includes(e.key)) continue;
+    const hit = teleports.find((t) => t >= e.t && t <= e.t + window);
+    if (hit !== undefined) lags.push(hit - e.t);
+  }
+  const sorted = [...lags].sort((a, b) => a - b);
+  const offset = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : 0;
+  return { offset, lags, events: shifted.map((e) => ({ ...e, t: e.t + offset })) };
+}
+
+/**
+ * Formats aligned events as CSV.
+ * @param {KeyEvent[]} events Events in video time.
+ * @returns {string} CSV text with a header line.
+ */
+export function keysCsv(events) {
+  const lines = events.map(
+    (e) => `${e.t.toFixed(4)},${e.key},${e.down ? 'down' : 'up'},${e.injected ? 1 : 0}`,
+  );
+  return ['t,key,state,injected', ...lines].join('\n') + '\n';
+}
