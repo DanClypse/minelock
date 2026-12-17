@@ -21,3 +21,6 @@ Start here to find your way around the code. Keep this file short and current: i
 Each flow is a Mermaid diagram with a table that maps its nodes to code. How to write one: `.claude/skills/diagrams/SKILL.md`.
 
 - [Contribution flow](flows/contribution.md): issue to release.
+- [Movement tick](flows/movement-tick.md): the order of effects in one client tick.
+- [Action validation](flows/action-validation.md): how the server accepts or refuses a predicted action.
+- [Session handshake](flows/session-handshake.md): how client and server agree on MineLock and its settings at login.
