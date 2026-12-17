@@ -201,7 +201,7 @@ In the air near a wall, jump pushes off the wall. The push depends on the input 
 
 While MineLock's mechanics are on, airborne players keep their horizontal speed far better than vanilla's air friction allows.
 
-- AC-127: Given an airborne player with no keys held, then they lose between 0.95% and 1.25% of their horizontal speed per tick (vanilla loses about 9%; PARITY, air drag by speed, measured 0.21 to 0.24 per second with forward held; with no keys held, pending [#10](https://github.com/DanClypse/minelock/issues/10)).
+- AC-127: Given an airborne player with no keys held, then they lose between 0.95% and 1.25% of their horizontal speed per tick (vanilla loses about 9%; PARITY, air drag by speed, measured 0.21 to 0.24 per second after forward was released, at times not yet recorded; pending [#10](https://github.com/DanClypse/minelock/issues/10)).
 - AC-128: Given airborne players at 0.35 and 0.55 b/t with no keys held, then each loses a fraction of its speed per tick within the range of AC-127: there is no drag free band and no extra drag at high speed (PARITY, measured from 10.9 to 17.8 m/s, times `s`; pending [#10](https://github.com/DanClypse/minelock/issues/10)).
 
 #### REQ-AIR-02: Bunnyhopping
