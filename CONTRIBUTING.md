@@ -21,7 +21,7 @@ Machine specific values (launcher paths, JDK, local permissions) go in an untrac
 2. Defining the mod: prior art, `docs/PARITY.md` with the spec PR, the design PR, then the roadmap in GitHub.
 3. The current milestone's tasks: the next task is the first open, unblocked one without an open PR, one task per branch and PR. While PRs wait for review, take independent tasks or stack dependent ones (`Depends on #N`, at most 3 deep).
 
-Questions that should not block work become issues labeled `question` with the proposed default. Feedback on how a mechanic feels becomes one issue per point before values change, and `docs/PARITY.md` changes in the same PR as the values.
+Questions that should not block work become issues labeled `question` with the proposed default. Measurements or captures only the maintainer can provide are `question` issues assigned to the maintainer, never to-do lists in docs: the doc marks the value as estimated and links the issue. Feedback on how a mechanic feels becomes one issue per point before values change, and `docs/PARITY.md` changes in the same PR as the values.
 
 Decisions that only the maintainer makes: repository settings, merges, tags and releases, publishing to Modrinth or CurseForge, license questions, reacting to a similar existing mod, requirement changes, and anything irreversible outside the project folder.
 
@@ -75,7 +75,7 @@ The diagram is in [docs/flows/contribution.md](docs/flows/contribution.md).
 6. **Review.** Answer feedback with new commits on the same branch.
 7. **Merge.** A maintainer squash merges. Then everyone: `git switch main && git pull`, delete the branch, start the next change from `main`. Never reuse a merged branch.
 
-**Stacked PRs.** A change that needs an unmerged change branches from it and says `Depends on #N`. After the base PR merges, move the stacked branch onto `main` with `git rebase --onto main <old-base-branch> <branch>`, push with `--force-with-lease`, and comment on the PR that you did. This is the one force push allowed during review.
+**Stacked PRs.** A change that needs an unmerged change branches from it and says `Depends on #N`. After the base PR merges, move the stacked branch onto `main` with `git rebase --onto main <old-base-branch> <branch>`, push with `--force-with-lease`, and comment on the PR that you did. This is the one force push allowed during review. Never merge `main` into a stacked branch: the squash commit repeats the base's changes in a new form, so the merge conflicts or duplicates text.
 
 Stuck or something went wrong: [.claude/skills/git-workflow/recovery.md](.claude/skills/git-workflow/recovery.md) covers the common traps with exact commands.
 

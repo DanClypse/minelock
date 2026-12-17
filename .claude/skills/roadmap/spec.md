@@ -57,3 +57,4 @@ Domain terms, one line each.
 - Every requirement has at least one acceptance criterion a test can check. "Fast", "easy" and "robust" are not criteria; numbers and observable results are.
 - No design here: no class names, libraries or tables. If a requirement only makes sense with a design choice, the choice belongs in the design and the requirement states the outcome.
 - Mockups for anything the user will judge by looking at it: text wireframes inline, images in `docs/mockups/`.
+- Open questions, and measurements or captures only the user can provide, are issues (label `question`, assigned to the user), never to-do lists in docs. The doc marks the affected value as estimated and links the issue; the PR that resolves the issue replaces the estimate.
