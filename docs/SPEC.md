@@ -105,10 +105,10 @@ A jump inside a window during a ground dash launches far and high for one more p
 
 > Jumping, including midair jumps (count from Deadlock's base, configurable).
 
-The ground jump is vanilla's. Each airtime allows one air jump at 75% of the jump's speed.
+The ground jump is vanilla's. Each airtime allows one air jump, which launches far faster than the ground jump.
 
 - AC-33: Given a player on the ground, when they jump, then they rise 1.25 blocks, as in vanilla.
-- AC-34: Given an airborne player, when they press jump, then their vertical speed is set to 0.315 b/t (75% of the jump's), they reach 0.76 blocks above that point, and 1 point is spent (PARITY, air jump 75%).
+- AC-34: Given an airborne player, when they press jump, then their vertical speed is set to 0.707 b/t upward whether they were rising or falling, they reach 3.18 blocks above that point, and 1 point is spent (PARITY, air jump speed: 505 u/s measured, against the jump's 300 u/s, times vanilla's 0.42; [#22](https://github.com/DanClypse/minelock/issues/22)).
 - AC-35: Given a player who has used their air jumps, when they press jump in the air away from walls, then nothing happens and the failed action feedback plays.
 - AC-36: Given the server option `airJumps` set to 0 to 5, then each airtime allows that many air jumps (default 1).
 - AC-37: Given a player who walks off a ledge, when they press jump within 3 ticks, then they make a ground jump, not an air jump (PARITY, coyote time 0.15 s).
