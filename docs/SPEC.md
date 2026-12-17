@@ -63,32 +63,32 @@ On the ground, the dash key moves the player a fixed distance in the direction o
 
 - AC-16: Given a standing player on flat ground, when they press dash while holding any movement key or pair of keys, then they travel 6.35 blocks in that direction over 14 ticks at a constant speed, whatever their speed before (PARITY, ground dash 10 m, 0.68 s, times `s`).
 - AC-17: Given a dashing player, when the dash ends, then they move at walking speed.
-- AC-18: Given a player with no movement key held and no horizontal speed, when they press dash, then no dash happens and stamina does not change (PARITY, dashing behavior: a dash needs a direction).
+- AC-18: Given a player on the ground or in the air with no movement key held and no horizontal speed, when they press dash, then no dash happens, stamina does not change and no failed action feedback plays (PARITY, dashing behavior: a dash needs a direction).
 - AC-19: Given a dash toward a wall 3 blocks away, then the player stops at the wall and never passes through or into blocks.
 
 #### REQ-DASH-02: Air dash and strafe dash
 
 In the air, a dash adds speed to the current velocity, holds altitude, and is limited along the current direction of travel.
 
-- AC-20: Given an airborne player at rest horizontally, when they dash, then they travel 5.08 blocks over 9 ticks and their height changes by less than 0.05 blocks during the dash (PARITY, air dash 8 m, 0.47 s).
+- AC-20: Given an airborne player moving forward at 0.067 b/t or slower, when they dash forward, then their horizontal speed becomes 0.406 b/t in the dash direction and then slows only by the drag of REQ-AIR-03; over the 9 ticks of the dash they travel 3.5 blocks and their height changes by less than 0.05 blocks (PARITY, air dash measured on Kelvin from 76 to 86 u/s forward: 12.78 m/s, times `s`; Kelvin holds altitude for 0.55 to 0.60 s, longer than any documented duration, so the hold's length and whether the dash adds speed or sets it are pending [#10](https://github.com/DanClypse/minelock/issues/10)).
 - AC-21: Given an airborne player already moving at 0.56 b/t or faster, when they dash in their direction of travel, then their speed along that direction does not rise above 0.564 b/t (PARITY, speed cap about 700 u/s, times `s`).
 - AC-22: Given the same player, when they dash at 50° to their direction of travel, then their total horizontal speed after the dash is higher than after a dash straight ahead (strafe dash).
-- AC-23: Given an air dash, when it ends, then the player keeps 20% of the speed the dash added, on top of the velocity they had before it (PARITY, air dash end speed).
+- AC-23: Given the air dash of AC-20, when it ends, then the player keeps the speed they have, with no drop at the end, and from then on slows only by the drag of REQ-AIR-03 (PARITY, air dash end speed, measured). An air dash from a moving start ends the same way (pending [#10](https://github.com/DanClypse/minelock/issues/10)).
 - AC-24: Given an airborne player who has air dashed, when they press dash again before landing, then nothing happens (one air dash per airtime; server option `airDashes`, default 1).
 
 #### REQ-DASH-03: Down dash
 
-- AC-25: Given an airborne player, when they press crouch twice within 9 ticks, then they dash straight down at air dash speed for 0.5 points, once per airtime, apart from the air dash limit (PARITY, down dash; speed pending [#10](https://github.com/DanClypse/minelock/issues/10)).
+- AC-25: Given an airborne player, when they press crouch twice within 9 ticks, then they dash straight down for 0.5 points, once per airtime, apart from the air dash limit, with no movement key needed. At the top of a jump their vertical speed is set to 0.714 b/t downward (1.7 times vanilla's jump), and from then on they fall under gravity until they land (PARITY, down dash speed: 510 u/s measured at the top of a jump, against the jump's 300 u/s). Pressed while rising or falling, the starting speed is pending [#10](https://github.com/DanClypse/minelock/issues/10).
 
 #### REQ-DASH-04: Dash jump
 
 A jump inside a window during a ground dash launches far and high for one more point.
 
-- AC-26: Given a ground dash, when the player jumps on ticks 6 through 10 after the dash starts (5 ticks), then their horizontal speed is set to 0.656 b/t in the dash direction and their vertical speed to 0.595 b/t (1.417 times vanilla's jump), and 1 more point is spent (PARITY, window 0.3 to 0.55 s; 813 u/s times `s`; 425 against 300 u/s).
+- AC-26: Given a ground dash, when the player jumps on ticks 6 through 10 after the dash starts (5 ticks), then their horizontal speed is set to 0.567 b/t in the dash direction and their vertical speed to 0.595 b/t (1.417 times vanilla's jump), and 1 more point is spent (PARITY, window 0.3 to 0.55 s; 703 u/s horizontal, measured, times `s`; 425 against 300 u/s).
 - AC-27: Given a ground dash, when the player jumps before tick 6, then it is a normal jump, and no dash jump is possible for the rest of that dash.
 - AC-28: Given a ground dash that leaves the ground at a ledge, when the player jumps inside the window, then it is a dash jump and does not use the air jump.
 - AC-29: Given a dash jump on flat ground, then the player's apex is 2.33 blocks above the start, within 5%.
-- AC-126: Given a dash jump on flat ground with no keys held after takeoff, then the player lands 10.5 blocks from the takeoff point, within 10%: the launch speed held over 16 ticks of airtime, less the drag of REQ-AIR-03 (pending [#10](https://github.com/DanClypse/minelock/issues/10); PARITY gives 19 m for a dash jump without saying where it is measured from).
+- AC-126: Given a dash jump on flat ground with no keys held after takeoff, then the player lands 8.4 blocks from the takeoff point, within 10%: the launch speed of AC-26 over 16 ticks of airtime, less the drag of REQ-AIR-03 (PARITY, dash jump distance; Deadlock's 16.6 m from takeoff, times `s`, is 10.5 blocks, because its weaker gravity keeps the hero in the air 1.02 s against vanilla gravity's 16 ticks).
 
 #### REQ-DASH-05: Dash slide and short dash crouch cancel
 
@@ -201,8 +201,8 @@ In the air near a wall, jump pushes off the wall. The push depends on the input 
 
 While MineLock's mechanics are on, airborne players keep their horizontal speed far better than vanilla's air friction allows.
 
-- AC-127: Given an airborne player moving at 0.38 b/t or slower with no keys held, then they lose less than 1% of their horizontal speed per tick (vanilla loses about 9%).
-- AC-128: Given an airborne player faster than 0.38 b/t, then drag rises with speed to its full strength at 0.44 b/t and above (PARITY, dash ability: drag between 12 and 14 m/s, times `s`; strength pending [#10](https://github.com/DanClypse/minelock/issues/10)).
+- AC-127: Given an airborne player with no keys held, then they lose between 0.95% and 1.15% of their horizontal speed per tick (vanilla loses about 9%; PARITY, air drag by speed, measured 0.200 to 0.215 of the speed per second with no key held, which is 1.0% to 1.07% per tick).
+- AC-128: Given airborne players at 0.35 and 0.55 b/t with no keys held, then each loses a fraction of its speed per tick within the range of AC-127: there is no drag free band and no extra drag at high speed (PARITY, measured from 10.9 to 18.0 m/s, times `s`).
 
 #### REQ-AIR-02: Bunnyhopping
 
@@ -435,7 +435,7 @@ The Controls page lists MineLock's key bindings and the restore button of AC-100
 | Slide threshold              | 350 u/s times `s` is 5.64 b/s, just above vanilla sprint (5.61)      | 5.5 b/s, so a sprint can slide on flat ground, as the wiki's slide from a run describes                                                                                                                                                                                                                                          |
 | Slopes                       | Minecraft has no sloped blocks                                       | a run of stairs, slabs or other steps descending in the direction of travel                                                                                                                                                                                                                                                      |
 | Mantling behind the player   | facing away from the ledge                                           | moving toward the ledge with the back key while facing away (AC-53)                                                                                                                                                                                                                                                              |
-| Hero values                  | per hero groups                                                      | the middle group and the median hero (ground dash 0.68 s, air dash 0.47 s)                                                                                                                                                                                                                                                       |
+| Hero values                  | per hero groups                                                      | the middle group and the median hero (ground dash 0.68 s, air dash 0.47 s). Measured values come from Kelvin, in the slow group (ground dash 0.72 s), and are used as measured: AC-20, AC-26 and AC-126 may sit about 5% below the median hero                                                                                   |
 | Sprint bonus                 | the wiki's two step ramp or the data's 1.6 m/s                       | replaced by vanilla sprint speed                                                                                                                                                                                                                                                                                                 |
 | Out of stamina label         | Deadlock's wording                                                   | our own wording, "No stamina"                                                                                                                                                                                                                                                                                                    |
 | Arc size                     | fixed fraction of the screen (Deadlock) or relative to the crosshair | relative to the crosshair, as Deadlock's proportions to its crosshair, with `hud.arcScale`                                                                                                                                                                                                                                       |
