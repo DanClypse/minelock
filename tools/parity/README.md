@@ -11,9 +11,10 @@ Requirements: Node.js, `ffmpeg` and `ffprobe` on `PATH`, and Courier New (`C:/Wi
 | Cfg                        | What it does                                                                                 |
 | -------------------------- | -------------------------------------------------------------------------------------------- |
 | `minelock_setup.cfg`       | Cheats on, `cl_showpos 1`, default time scale and stamina, Kelvin (`selecthero hero_kelvin`) |
-| `minelock_binds.cfg`       | Keypad binds: 0 setup, 1 to 9 stations, Enter logs the position (`getpos_exact`)             |
+| `minelock_binds.cfg`       | Keypad binds by scancode: 0 setup, 1 to 9 stations, Enter logs the position, minus saves     |
 | `minelock_unbind.cfg`      | Removes those binds                                                                          |
 | `minelock_station_<n>.cfg` | Teleports to station n and turns off the noclip that the teleport turns on                   |
+| `minelock_save.cfg`        | Logs the position (`getpos_exact`) for the station watcher below                             |
 | `minelock_probe*.cfg`      | Capability probes of issue 18; their results are on that issue                               |
 
 What the probes established:
@@ -24,6 +25,16 @@ What the probes established:
 - The `cl_showpos` overlay shows the camera position (third person, behind the hero), the view angles and the speed in Source units per second (39.37 units are one meter).
 - `host_timescale` and `citadel_rapid_stamina_regen` take effect with cheats on.
 - In-game demo playback does not apply the recorded snapshots, so captures are screen recordings (OBS) of live play.
+
+## Stations
+
+A station is a saved spot and view that a keypad key teleports to. Station 1 starts at a fixed spot on `new_player_basics`; stations 2 to 9 start empty. To move one:
+
+1. Start the watcher: `node tools/parity/stations.mjs --deadlock <Deadlock folder>`. It reads `console.log` and writes only `minelock_station_<n>.cfg` files.
+2. In game, press the station's key (keypad 1 to 9), walk to the spot and face the direction of the test.
+3. Press keypad minus. The watcher writes that station's cfg and adds a row to `.local/parity/stations.csv`; the key works at once.
+
+Saves go to the station last teleported to, station 1 when none was used since the watcher started. The stations a measurement used go in `docs/PARITY.md` as facts, with the row from `stations.csv` as the source.
 
 ## Capture
 
