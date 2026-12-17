@@ -70,7 +70,7 @@ On the ground, the dash key moves the player a fixed distance in the direction o
 
 In the air, a dash adds speed to the current velocity, holds altitude, and is limited along the current direction of travel.
 
-- AC-20: Given an airborne player moving forward at 0.067 b/t or slower, when they dash forward, then their horizontal speed becomes 0.405 b/t in the dash direction and then slows only by the drag of REQ-AIR-03; over the 9 ticks of the dash they travel 3.5 blocks and their height changes by less than 0.05 blocks (PARITY, air dash measured on Kelvin from 83 u/s forward: 12.76 m/s, altitude held 0.46 s, times `s`; whether the dash adds speed or sets it is pending [#10](https://github.com/DanClypse/minelock/issues/10)).
+- AC-20: Given an airborne player moving forward at 0.067 b/t or slower, when they dash forward, then their horizontal speed becomes 0.406 b/t in the dash direction and then slows only by the drag of REQ-AIR-03; over the 9 ticks of the dash they travel 3.5 blocks and their height changes by less than 0.05 blocks (PARITY, air dash measured on Kelvin from 76 to 86 u/s forward: 12.78 m/s, times `s`; Kelvin holds altitude for 0.55 to 0.60 s, longer than any documented duration, so the hold's length and whether the dash adds speed or sets it are pending [#10](https://github.com/DanClypse/minelock/issues/10)).
 - AC-21: Given an airborne player already moving at 0.56 b/t or faster, when they dash in their direction of travel, then their speed along that direction does not rise above 0.564 b/t (PARITY, speed cap about 700 u/s, times `s`).
 - AC-22: Given the same player, when they dash at 50° to their direction of travel, then their total horizontal speed after the dash is higher than after a dash straight ahead (strafe dash).
 - AC-23: Given the air dash of AC-20, when it ends, then the player keeps the speed they have, with no drop at the end, and from then on slows only by the drag of REQ-AIR-03 (PARITY, air dash end speed, measured). An air dash from a moving start ends the same way (pending [#10](https://github.com/DanClypse/minelock/issues/10)).
@@ -201,8 +201,8 @@ In the air near a wall, jump pushes off the wall. The push depends on the input 
 
 While MineLock's mechanics are on, airborne players keep their horizontal speed far better than vanilla's air friction allows.
 
-- AC-127: Given an airborne player with no keys held, then they lose between 0.95% and 1.25% of their horizontal speed per tick (vanilla loses about 9%; PARITY, air drag by speed, measured 0.21 to 0.24 per second after forward was released, at times not yet recorded; pending [#10](https://github.com/DanClypse/minelock/issues/10)).
-- AC-128: Given airborne players at 0.35 and 0.55 b/t with no keys held, then each loses a fraction of its speed per tick within the range of AC-127: there is no drag free band and no extra drag at high speed (PARITY, measured from 10.9 to 17.8 m/s, times `s`; pending [#10](https://github.com/DanClypse/minelock/issues/10)).
+- AC-127: Given an airborne player with no keys held, then they lose between 0.95% and 1.15% of their horizontal speed per tick (vanilla loses about 9%; PARITY, air drag by speed, measured 0.200 to 0.215 of the speed per second with no key held, which is 1.0% to 1.07% per tick).
+- AC-128: Given airborne players at 0.35 and 0.55 b/t with no keys held, then each loses a fraction of its speed per tick within the range of AC-127: there is no drag free band and no extra drag at high speed (PARITY, measured from 10.9 to 18.0 m/s, times `s`).
 
 #### REQ-AIR-02: Bunnyhopping
 
