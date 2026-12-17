@@ -63,7 +63,7 @@ On the ground, the dash key moves the player a fixed distance in the direction o
 
 - AC-16: Given a standing player on flat ground, when they press dash while holding any movement key or pair of keys, then they travel 6.35 blocks in that direction over 14 ticks at a constant speed, whatever their speed before (PARITY, ground dash 10 m, 0.68 s, times `s`).
 - AC-17: Given a dashing player, when the dash ends, then they move at walking speed.
-- AC-18: Given a player with no movement key held and no horizontal speed, when they press dash, then no dash happens and stamina does not change (PARITY, dashing behavior: a dash needs a direction).
+- AC-18: Given a player on the ground or in the air with no movement key held and no horizontal speed, when they press dash, then no dash happens, stamina does not change and no failed action feedback plays (PARITY, dashing behavior: a dash needs a direction).
 - AC-19: Given a dash toward a wall 3 blocks away, then the player stops at the wall and never passes through or into blocks.
 
 #### REQ-DASH-02: Air dash and strafe dash
@@ -78,7 +78,7 @@ In the air, a dash adds speed to the current velocity, holds altitude, and is li
 
 #### REQ-DASH-03: Down dash
 
-- AC-25: Given an airborne player, when they press crouch twice within 9 ticks, then they dash straight down at air dash speed for 0.5 points, once per airtime, apart from the air dash limit (PARITY, down dash; speed pending [#10](https://github.com/DanClypse/minelock/issues/10)).
+- AC-25: Given an airborne player, when they press crouch twice within 9 ticks, then they dash straight down for 0.5 points, once per airtime, apart from the air dash limit, with no movement key needed. At the top of a jump their vertical speed is set to 0.714 b/t downward (1.7 times vanilla's jump), and from then on they fall under gravity until they land (PARITY, down dash speed: 510 u/s measured at the top of a jump, against the jump's 300 u/s). Pressed while rising or falling, the starting speed is pending [#10](https://github.com/DanClypse/minelock/issues/10).
 
 #### REQ-DASH-04: Dash jump
 
