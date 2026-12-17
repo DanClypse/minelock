@@ -47,10 +47,25 @@ test('recordings pair each start press with the next stop press', () => {
   assert.equal(pickRecording([], 5), -1);
 });
 
-test('teleports are camera jumps over 200 units between readable frames', () => {
+test('teleports are camera jumps farther than the speed allows between readable frames', () => {
   const row = (t, x) => ({ t, overlay: { pos: x === null ? null : { x, y: 0, z: 0 } } });
   const rows = [row(0, 0), row(0.1, 10), row(0.2, null), row(0.3, 900), row(0.4, 905)];
   assert.deepEqual(findTeleports(rows), [0.3]);
+});
+
+test('a short hop between stations counts, a fast move across unreadable frames does not', () => {
+  const dt = 1 / 120;
+  const row = (i, x, total) => ({
+    t: i * dt,
+    overlay: { pos: x === null ? null : { x, y: 0, z: 0 }, vel: { total } },
+  });
+  // Standing still, then a 68 unit hop to the next station.
+  const hop = [row(0, 0, 0), row(1, 0, 0), row(2, 68, 0), row(3, 68, 0)];
+  assert.deepEqual(findTeleports(hop), [2 * dt]);
+  // Moving at 500 u/s with 10 unreadable frames between two readable ones.
+  const fast = [row(0, 0, 500), ...Array.from({ length: 10 }, (_, i) => row(i + 1, null, 500))];
+  fast.push(row(11, (500 * 11) / 120, 500));
+  assert.deepEqual(findTeleports(fast), []);
 });
 
 test('alignKeys anchors on the start press, then on the teleport delay', () => {

@@ -231,6 +231,11 @@ if (isMain) {
     console.log(
       `keys: recording ${recording}, ${aligned.events.length} events, offset ${aligned.offset.toFixed(3)} s from ${aligned.lags.length} teleports`,
     );
+    if (aligned.lags.length === 0) {
+      console.warn(
+        'keys: no station press matched a teleport, so key times rest on the start press alone (good to about 0.05 s); use intervals between presses',
+      );
+    }
   }
   const readable = rows.filter((r) => r.overlay.pos && r.overlay.ang && r.overlay.vel).length;
   fs.writeFileSync(path.join(out, 'frames.csv'), framesCsv(rows));

@@ -100,22 +100,32 @@ export function pickRecording(recordings, duration) {
   return best;
 }
 
+/** Speed assumed when a frame's speed is unreadable, units per second: above any move measured. */
+const FASTEST = 1500;
+
 /**
  * Finds teleports in a recording: a camera jump between consecutive readable frames farther
- * than any movement covers in one frame.
- * @param {{ t: number, overlay: { pos: { x: number, y: number, z: number } | null } }[]} rows
- *   Frames in order, as from `readFrames` in `extract.mjs`.
- * @param {number} [minJump] Smallest jump that counts, Source units; 200 by default.
+ * than the overlay's speed allows over the time between them. The limit is twice the higher
+ * speed of the two frames times that time, plus `margin`, so short hops between stations next
+ * to each other count, while fast moves seen across unreadable frames do not.
+ * @param {{ t: number, overlay: { pos: { x: number, y: number, z: number } | null,
+ *   vel?: { total: number } | null } }[]} rows Frames in order, as from `readFrames` in
+ *   `extract.mjs`.
+ * @param {number} [margin] Distance added to the limit, Source units; 32 by default.
  * @returns {number[]} Video time of the first frame after each teleport, seconds.
  */
-export function findTeleports(rows, minJump = 200) {
+export function findTeleports(rows, margin = 32) {
   const times = [];
   let last = null;
   for (const row of rows) {
     const p = row.overlay.pos;
     if (!p) continue;
-    if (last && Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) > minJump) times.push(row.t);
-    last = p;
+    const speed = row.overlay.vel ? row.overlay.vel.total : FASTEST;
+    if (last) {
+      const limit = 2 * Math.max(speed, last.speed) * (row.t - last.t) + margin;
+      if (Math.hypot(p.x - last.p.x, p.y - last.p.y, p.z - last.p.z) > limit) times.push(row.t);
+    }
+    last = { p, speed, t: row.t };
   }
   return times;
 }
