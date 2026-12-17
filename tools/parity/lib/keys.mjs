@@ -123,9 +123,10 @@ export function findTeleports(rows, minJump = 200) {
 /**
  * Places one recording's key events on the video's timeline. The start hotkey press is time 0;
  * then the median delay from each station key press to the nearest teleport within `window`
- * seconds, before or after it, is added, so each event lands where its effect first shows on
- * screen. A teleport can show before its press in start press time, because the video starts a
- * little after the start press.
+ * seconds, before or after it, is added, so each event lands where a teleport it caused would
+ * first show. Movement the game predicts on the client shows sooner, about 0.02 s before its
+ * aligned press. A teleport can show before its press in start press time, because the video
+ * starts a little after the start press.
  * @param {KeyEvent[]} events Events in log time.
  * @param {Recording} recording The recording that made the video.
  * @param {number[]} teleports Teleport times in the video, seconds.
