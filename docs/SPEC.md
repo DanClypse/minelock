@@ -312,26 +312,36 @@ Mockup: [docs/mockups/camera-framing.svg](mockups/camera-framing.svg).
 
 > Controls: Deadlock's default keys where they do not break Minecraft's own, all rebindable in Minecraft's controls screen, with hold or toggle options.
 
-MineLock uses Deadlock's positions: dash on Left Shift, crouch and slide on Left Ctrl.
+Dash is vanilla's sprint key and crouch is vanilla's sneak key, so MineLock adds no movement key of its own and none conflicts with vanilla's defaults. While mechanics are on, sprinting is automatic and the sprint key dashes; on a server without MineLock it sprints, as in vanilla. Deadlock's positions (dash on Left Shift, crouch on Left Ctrl) are vanilla's two keys swapped, which MineLock offers and never forces.
 
-| Action                                       | Default    | Key                           | Notes                                   |
-| -------------------------------------------- | ---------- | ----------------------------- | --------------------------------------- |
-| Dash                                         | Left Shift | MineLock's own                | on a server without MineLock it sprints |
-| Crouch, slide, down dash (double tap), sneak | Left Ctrl  | vanilla's sneak key, moved    | hold or toggle: vanilla's Sneak option  |
-| Jump, air jump, wall jump, mantle            | Space      | vanilla's jump key            |                                         |
-| Sprint                                       | none       | vanilla's sprint key, unbound | sprint is automatic                     |
-| Swap shoulder                                | O          | MineLock's own                |                                         |
-| Perspective                                  | F5         | vanilla's                     | over the shoulder joins the cycle       |
+| Action                                       | Vanilla default | Deadlock layout | Key              | Notes                                                     |
+| -------------------------------------------- | --------------- | --------------- | ---------------- | --------------------------------------------------------- |
+| Dash                                         | Left Ctrl       | Left Shift      | vanilla's sprint | sprints on a server without MineLock; sprint is automatic |
+| Crouch, slide, down dash (double tap), sneak | Left Shift      | Left Ctrl       | vanilla's sneak  | hold or toggle: vanilla's Sneak option                    |
+| Jump, air jump, wall jump, mantle            | Space           | Space           | vanilla's jump   |                                                           |
+| Swap shoulder                                | O               | O               | MineLock's own   |                                                           |
+| Perspective                                  | F5              | F5              | vanilla's        | over the shoulder joins the cycle                         |
 
-| Conflict with a vanilla default            | Resolution                                                                                      |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Left Shift: vanilla sneak, MineLock dash   | sneak moves to Left Ctrl with crouch, its Deadlock position                                     |
-| Left Ctrl: vanilla sprint, MineLock crouch | sprint is unbound; sprinting is automatic, and the dash key sprints on servers without MineLock |
+- AC-99: Given a start of the game with vanilla's sprint on Left Ctrl and sneak on Left Shift and the client option `controls.offerDeadlockLayout` on, when the title screen first shows, then a screen offers Deadlock's layout with three buttons: "Swap" puts sprint (dash) on Left Shift and sneak (crouch) on Left Ctrl, with no conflict in the controls screen, and turns `controls.offerDeadlockLayout` off; "Keep vanilla keys" leaves the keys and offers again at the next start; "Don't show again" leaves the keys and turns `controls.offerDeadlockLayout` off. Given either key bound elsewhere, or the option off, then no offer shows.
+  The offer, in the player's language (English shown):
 
-- AC-99: Given a first start with MineLock and vanilla's default sneak and sprint bindings, then the bindings are as in the table above, the controls screen shows no conflict, and a message in chat says so once, with the config screen's button to restore vanilla's layout.
-- AC-100: Given the restore button, then sneak returns to Left Shift, sprint to Left Ctrl and dash to Left Alt, with no conflict.
-- AC-101: Given any MineLock action, then its key is rebindable in Minecraft's controls screen and the binding persists across restarts.
+```text
++------------------------------------------------------------+
+|                   Deadlock's key layout                    |
+|                                                            |
+|   MineLock dashes with Sprint (Left Ctrl) and crouches     |
+|   with Sneak (Left Shift). Deadlock puts dash on Left      |
+|   Shift and crouch on Left Ctrl. Swap the two keys?        |
+|   You can change them later in Controls.                   |
+|                                                            |
+|  [ Swap ]   [ Keep vanilla keys ]   [ Don't show again ]   |
++------------------------------------------------------------+
+```
+
+- AC-100: Given the config screen's restore button, then sprint (dash) returns to Left Ctrl and sneak (crouch) to Left Shift, with no conflict.
+- AC-101: Given any MineLock action, then its key is rebindable in Minecraft's controls screen and the binding persists across restarts: dash and crouch through vanilla's sprint and sneak keys, the shoulder swap through MineLock's own.
 - AC-102: Given vanilla's Sneak set to Toggle, then crouch and slide toggle too.
+- AC-137: Given vanilla's Sprint set to Toggle and mechanics on, then each press of the sprint key dashes once, as with Hold.
 
 ### Feedback
 
@@ -406,8 +416,9 @@ Keys are contracts: renaming or removing one is a breaking change. "Lock" says w
 | `a11y.reduceCameraMotion`                                                                              | client | false                                                                       | true, false          | yes  | Accessibility |
 | `a11y.reduceShake`                                                                                     | client | false                                                                       | true, false          | yes  | Accessibility |
 | `a11y.noFovChange`                                                                                     | client | false                                                                       | true, false          | yes  | Accessibility |
+| `controls.offerDeadlockLayout`                                                                         | client | true                                                                        | true, false          | no   | Controls      |
 
-The Controls page lists MineLock's key bindings and the restore button of AC-100.
+The Controls page lists the keys MineLock uses, the restore button of AC-100 and `controls.offerDeadlockLayout`.
 
 ### Accessibility
 
@@ -445,7 +456,8 @@ The Controls page lists MineLock's key bindings and the restore button of AC-100
 | Vertical motion              | Deadlock's gravity and jump, or vanilla's                                   | vanilla's gravity and jump (1.25 blocks, so one block steps work); other vertical speeds keep their ratio to Deadlock's jump of 300 u/s                                                                                                                                                                                          |
 | Ground acceleration          | Deadlock's factor 4, or vanilla's                                           | vanilla's, matching vanilla speeds                                                                                                                                                                                                                                                                                               |
 | Hunger                       | none, vanilla sprint drain, or a cost per dash                              | vanilla sprint drain, sprint blocked at 6 food points (3 shanks) or less, as vanilla; dashes cost stamina only, chosen by the owner                                                                                                                                                                                              |
-| Key layout                   | vanilla positions or Deadlock's                                             | Deadlock's: dash on Shift, crouch on Ctrl, chosen by the owner. On first start MineLock moves sneak and sprint only if they are still on vanilla's defaults (Left Shift, Left Ctrl); bindings a player changed stay, and the chat message points to the layout button                                                            |
+| Key layout                   | vanilla positions or Deadlock's                                             | dash on vanilla's sprint key and crouch on vanilla's sneak key, chosen by the owner; Deadlock's positions (dash on Shift, crouch on Ctrl) are offered at each start while both keys sit on vanilla's defaults, until the player swaps them or picks "Don't show again" (AC-99); keys a player changed are never touched          |
+| Layout offer                 | a chat message or a screen with buttons                                     | a screen over the title screen, so the owner's three choices are buttons; it shows before any world loads                                                                                                                                                                                                                        |
 | Fall damage                  | none, vanilla, or measured from the last move                               | measured from the last air jump, wall jump or mantle, chosen by the owner; the air dash also resets it because it holds altitude (MineLock's choice)                                                                                                                                                                             |
 | Crouch speed                 | vanilla sneaking (1.30 b/s) or Deadlock's crouch walk                       | Deadlock's, 70% of walking (3.02 b/s), on the sneak key; edge stopping stays vanilla's (AC-06)                                                                                                                                                                                                                                   |
 | Sprint direction             | forward only (vanilla) or any direction                                     | any direction: Deadlock's sprint is passive                                                                                                                                                                                                                                                                                      |

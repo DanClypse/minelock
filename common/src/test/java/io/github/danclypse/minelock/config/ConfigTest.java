@@ -70,7 +70,7 @@ class ConfigTest {
         "missing keys, using their defaults: camera.distance, camera.smoothing, hud.arcScale,"
             + " hud.arcOutline, hud.fadeWhenFull, hud.showNumber, fx.sounds, fx.particles,"
             + " fx.cameraMotion, a11y.shapeCues, a11y.reduceCameraMotion, a11y.reduceShake,"
-            + " a11y.noFovChange",
+            + " a11y.noFovChange, controls.offerDeadlockLayout",
         load.issues().get(load.issues().size() - 1));
   }
 
