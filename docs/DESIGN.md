@@ -142,25 +142,25 @@ Hooks H-11 to H-15 sit in common code but act only on a player whose movement is
 
 ## Modules
 
-| Module                           | Responsibility                                                                                                            | Depends on                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `common` `core`                  | `MovementCore`: states, timers, stamina, action rules and the velocity math, on plain doubles. No Minecraft class.        | nothing                       |
-| `common` `core.validate`         | `ActionValidator` and `SpeedEnvelope`: the server's lockstep checks                                                       | `core`                        |
-| `common` `config`                | config model, defaults, ranges, clamping, locks, JSON mapping                                                             | Gson (shipped with Minecraft) |
-| `common` `net`                   | payload formats: encode and decode on a byte buffer interface                                                             | `core`, `config`              |
-| `common` `hud`                   | arc geometry and state animation (angles, radii, colors, timings), as numbers                                             | `core`                        |
-| `common` `camera`                | shoulder offset by FOV, smoothing filter                                                                                  | nothing                       |
-| `common` `platform`              | interfaces the core calls for world queries (`WorldProbe`: ground, wall, ledge, slope)                                    | nothing                       |
-| `fabric` main `compat/mc`        | adapters from Minecraft to `common`: `WorldProbe` on `CollisionGetter`, buffers on `FriendlyByteBuf`, attribute modifiers | Minecraft, `common`           |
-| `fabric` main `server`           | session per connection, validation, stamina spend, fall reset, attributes, sounds and particles for other players         | `compat/mc`, `core.validate`  |
-| `fabric` main `course`           | builds the movement course; used by `/minelock course` and the game tests                                                 | Minecraft                     |
-| `fabric` main `mixin`            | H-11 to H-19, H-21, H-22, H-36 to H-38                                                                                    | `server`, `compat/mc`         |
-| `fabric` client `movement`       | `ClientMovementController`: keys to core, prediction, payloads, corrections, local sounds and particles                   | `core`, `net`, `compat/mc`    |
-| `fabric` client `camera`         | `ShoulderCamera`: cycle, offset, collision, smoothing, aim point, fade                                                    | `common` `camera`             |
-| `fabric` client `hud`            | `StaminaArc` render element, failed action label, layout against vanilla HUD                                              | `common` `hud`                |
-| `fabric` client `config`, `keys` | config screen, Mod Menu entry, key mappings and first start migration                                                     | `config`                      |
-| `fabric` client `mixin`          | H-08 to H-10, H-20, H-23 to H-35, H-39, H-40                                                                              | the client packages           |
-| `fabric` `gametest`              | `minelock-test`: server and client game tests, latency injector, screenshots                                              | Fabric API (test only)        |
+| Module                           | Responsibility                                                                                                                                                                             | Depends on                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `common` `core`                  | `MovementCore`: states, timers, stamina, action rules and the velocity math, on plain doubles. No Minecraft class.                                                                         | nothing                       |
+| `common` `core.validate`         | `ActionValidator` and `SpeedEnvelope`: the server's lockstep checks                                                                                                                        | `core`                        |
+| `common` `config`                | config model, defaults, ranges, clamping, locks, JSON mapping                                                                                                                              | Gson (shipped with Minecraft) |
+| `common` `net`                   | payload formats: encode and decode on a byte buffer interface                                                                                                                              | `core`, `config`              |
+| `common` `hud`                   | arc geometry and state animation (angles, radii, colors, timings), as numbers                                                                                                              | `core`                        |
+| `common` `camera`                | shoulder offset by FOV, smoothing filter                                                                                                                                                   | nothing                       |
+| `common` `platform`              | interfaces the core calls for world queries (`WorldProbe`: ground, wall, ledge, slope)                                                                                                     | nothing                       |
+| `fabric` main `compat/mc`        | adapters from Minecraft to `common`: `WorldProbe` on `CollisionGetter`, buffers on `FriendlyByteBuf`, attribute modifiers                                                                  | Minecraft, `common`           |
+| `fabric` main `server`           | session per connection, validation, stamina spend, fall reset, attributes, sounds and particles for other players                                                                          | `compat/mc`, `core.validate`  |
+| `fabric` main `course`           | builds the movement course; used by `/minelock course` and the game tests                                                                                                                  | Minecraft                     |
+| `fabric` main `mixin`            | H-11 to H-19, H-21, H-22, H-36 to H-38                                                                                                                                                     | `server`, `compat/mc`         |
+| `fabric` client `movement`       | `MineLockClientSession` per connection (handshake, settings, mechanics on or off); `ClientMovementController`: keys to core, prediction, payloads, corrections, local sounds and particles | `core`, `net`, `compat/mc`    |
+| `fabric` client `camera`         | `ShoulderCamera`: cycle, offset, collision, smoothing, aim point, fade                                                                                                                     | `common` `camera`             |
+| `fabric` client `hud`            | `StaminaArc` render element, failed action label, layout against vanilla HUD                                                                                                               | `common` `hud`                |
+| `fabric` client `config`, `keys` | config screen, Mod Menu entry, key mappings and first start migration                                                                                                                      | `config`                      |
+| `fabric` client `mixin`          | H-08 to H-10, H-20, H-23 to H-35, H-39, H-40                                                                                                                                               | the client packages           |
+| `fabric` `gametest`              | `minelock-test`: server and client game tests, latency injector, screenshots                                                                                                               | Fabric API (test only)        |
 
 `common` compiles against Gson as `compileOnly` and has no other dependency, so `MovementCore` and `ActionValidator` run in plain JUnit tests and later loaders reuse them.
 
@@ -180,7 +180,7 @@ One channel, `minelock:m`, protocol version 1. Each payload starts with a type b
 
 | Type | Name       | Direction | Fields                                                                                                                                                                      | Size                  |
 | ---- | ---------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| 0    | hello      | C to S    | protocol (varint)                                                                                                                                                           | 14 bytes in all       |
+| 0    | hello      | both      | protocol (varint); a server answers a hello at another protocol with its own; this layout never changes                                                                     | 14 bytes in all       |
 | 1    | settings   | S to C    | protocol, every server key and locked client key, in a fixed order                                                                                                          | 86 bytes in all, once |
 | 2    | action     | C to S    | client tick (varint), action (byte: every action, and every slide or mantle start and end), direction yaw (short, 1/65536 turns), flags (byte: crouch, jump, sideways sign) | 22 bytes in all       |
 | 3    | correction | S to C    | client tick (varint), stamina (double), state id (byte: ground or dash), dash tick (varint), dash direction x and z (doubles); later states add fields with a new protocol  | about 42 bytes, rare  |
@@ -199,7 +199,7 @@ Movement runs on the client's main thread inside `LocalPlayer.tick` and on the s
 
 ### Session and handshake
 
-See [Session handshake](flows/session-handshake.md). Mechanics are off from join until the server's settings arrive. A vanilla server drops the hello as a `DiscardedPayload`, so the client stays off, the dash key sprints and the camera stays available (AC-108). A vanilla client never sends hello, so the server never marks it and treats it as vanilla (AC-109). A protocol mismatch leaves mechanics off and logs one line on each side.
+See [Session handshake](flows/session-handshake.md). Mechanics are off from join until the server's settings arrive. A vanilla server drops the hello as a `DiscardedPayload`, so the client stays off, the dash key sprints and the camera stays available (AC-108). A vanilla client never sends hello, so the server never marks it and treats it as vanilla (AC-109). A protocol mismatch leaves mechanics off and logs one line on each side: the server answers with a hello at its own protocol. A server whose `enabled` is false sends its settings, and the client keeps mechanics off. Locked client keys take their default from the config matrix ([#87](https://github.com/DanClypse/minelock/issues/87)). The client game tests play a vanilla server with the system property `minelock.test.disableServer`, which makes H-19 leave MineLock payloads to vanilla, and a vanilla client with `minelock.test.disableClient`, which stops H-23's hello.
 
 ### Prediction and reconciliation
 

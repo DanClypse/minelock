@@ -82,6 +82,45 @@ public sealed interface MineLockPayload
       locked = Collections.unmodifiableMap(ordered);
     }
 
+    /**
+     * Builds the settings a server sends: its config, and each key it locks at that key's default
+     * from the spec's config matrix (issue #87 asks whether a server should choose the value).
+     *
+     * @param server The server config.
+     * @return The settings payload, at {@link PayloadCodec#PROTOCOL}.
+     * @throws IllegalArgumentException When the config is not a server config.
+     */
+    public static Settings of(Config server) {
+      Map<String, Object> locked = new LinkedHashMap<>();
+      if (server.side() == ConfigSide.SERVER) {
+        for (String name : server.get(ConfigKeys.LOCKS)) {
+          locked.put(name, ConfigKeys.find(ConfigSide.CLIENT, name).orElseThrow().defaultValue());
+        }
+      }
+      return new Settings(PayloadCodec.PROTOCOL, server, locked);
+    }
+
+    /**
+     * Applies the locked keys to a client config: the client uses the server's value for each.
+     *
+     * @param client The client's own config.
+     * @return The config the client uses on this server.
+     * @throws IllegalArgumentException When the config is not a client config.
+     */
+    public Config lock(Config client) {
+      if (client.side() != ConfigSide.CLIENT) {
+        throw new IllegalArgumentException("locks apply to the client config");
+      }
+      if (locked.isEmpty()) {
+        return client;
+      }
+      Map<String, Object> values = new LinkedHashMap<>();
+      for (ConfigKey key : ConfigKeys.CLIENT_KEYS) {
+        values.put(key.name(), locked.getOrDefault(key.name(), client.value(key)));
+      }
+      return Config.of(ConfigSide.CLIENT, values);
+    }
+
     @Override
     public int type() {
       return TYPE;
