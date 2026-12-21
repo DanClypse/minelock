@@ -6,7 +6,7 @@ MineLock is an unofficial fan project. It is not affiliated with or endorsed by 
 
 ## Status
 
-In development; there is no release yet. Features, controls and configuration are listed here as they ship.
+In development; there is no release yet. Features, controls and configuration are listed here as they ship. What comes next: the [MineLock roadmap](https://github.com/users/DanClypse/projects/2).
 
 ## Requirements
 
