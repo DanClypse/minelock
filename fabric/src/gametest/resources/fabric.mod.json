@@ -9,7 +9,8 @@
   "entrypoints": {
     "fabric-gametest": ["io.github.danclypse.minelock.fabric.test.SetupGameTest"],
     "fabric-client-gametest": [
-      "io.github.danclypse.minelock.fabric.test.client.ClientSetupGameTest"
+      "io.github.danclypse.minelock.fabric.test.client.ClientSetupGameTest",
+      "io.github.danclypse.minelock.fabric.test.client.PayloadSpikeGameTest"
     ]
   },
   "depends": {
