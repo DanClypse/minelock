@@ -30,10 +30,20 @@ public final class CourseBuilder {
    * both end on the floor. The dash from the middle of the start line ends on {@link
    * #DASH_END_ROW}.
    */
-  public static final CourseStation DASH = new CourseStation("dash", 0, 20);
+  public static final CourseStation DASH =
+      new CourseStation(
+          "dash",
+          0,
+          20,
+          List.of("Ground dash", "Dash from the", "lime line: stop", "on the yellow row"));
 
   /** Dash into a wall: 3 free rows between the start line and a wall 3 blocks high (AC-19). */
-  public static final CourseStation DASH_WALL = new CourseStation("dash_wall", 5, 5);
+  public static final CourseStation DASH_WALL =
+      new CourseStation(
+          "dash_wall",
+          5,
+          5,
+          List.of("Dash into wall", "Dash from the", "lime line: stop", "at the wall"));
 
   /** Every station, in the order they stand from left to right. */
   public static final List<CourseStation> STATIONS = List.of(DASH, DASH_WALL);
@@ -172,7 +182,11 @@ public final class CourseBuilder {
     if (level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
       SignText text = new SignText();
       for (int line = 0; line < CourseStation.SIGN_LINES; line++) {
-        text = text.setMessage(line, Component.translatable(station.signKey(line)));
+        text =
+            text.setMessage(
+                line,
+                Component.translatableWithFallback(
+                    station.signKey(line), station.lines().get(line)));
       }
       sign.setText(text, true);
     }

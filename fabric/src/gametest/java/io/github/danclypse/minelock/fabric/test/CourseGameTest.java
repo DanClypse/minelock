@@ -1,14 +1,22 @@
 package io.github.danclypse.minelock.fabric.test;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.github.danclypse.minelock.MineLockIds;
 import io.github.danclypse.minelock.fabric.course.CourseBuilder;
 import io.github.danclypse.minelock.fabric.course.CourseCommand;
 import io.github.danclypse.minelock.fabric.course.CourseStation;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StandingSignBlock;
@@ -85,7 +93,7 @@ public final class CourseGameTest {
   }
 
   /**
-   * Checks that H-36 registered {@code /minelock course}.
+   * Checks that H-36 registered {@code /minelock course}, for operators only.
    *
    * @param helper The game test helper.
    */
@@ -94,8 +102,47 @@ public final class CourseGameTest {
     var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
     var minelock = root.getChild(MineLockIds.MOD_ID);
     helper.assertTrue(minelock != null, "/minelock is not registered");
+    var course = minelock.getChild(CourseCommand.COURSE);
+    helper.assertTrue(course != null, "/minelock course is not registered");
+    // Design, Course: operator level 2 runs it; a player without permissions cannot.
+    var server = helper.getLevel().getServer().createCommandSourceStack();
+    helper.assertTrue(course.canUse(server), "An operator cannot run /minelock course");
+    helper.assertFalse(
+        course.canUse(server.withPermission(PermissionSet.NO_PERMISSIONS)),
+        "A player without permissions can run /minelock course");
+    helper.succeed();
+  }
+
+  /**
+   * Checks that the English language file holds the same text as the fallbacks that vanilla clients
+   * see, for every sign line and the command's message.
+   *
+   * @param helper The game test helper.
+   * @throws IOException When the language file cannot be read.
+   */
+  @GameTest
+  public void englishMatchesFallbacks(GameTestHelper helper) throws IOException {
+    JsonObject english;
+    try (InputStream in =
+            CourseGameTest.class
+                .getClassLoader()
+                .getResourceAsStream("assets/minelock/lang/en_us.json");
+        Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+      english = JsonParser.parseReader(reader).getAsJsonObject();
+    }
+    // AC-109: a vanilla client has no language file, so it shows the fallback text.
+    for (CourseStation station : CourseBuilder.STATIONS) {
+      for (int line = 0; line < CourseStation.SIGN_LINES; line++) {
+        String key = station.signKey(line);
+        helper.assertTrue(
+            english.has(key) && english.get(key).getAsString().equals(station.lines().get(line)),
+            "en_us.json and the fallback differ for " + key);
+      }
+    }
     helper.assertTrue(
-        minelock.getChild(CourseCommand.COURSE) != null, "/minelock course is not registered");
+        english.has(CourseCommand.BUILT_KEY)
+            && english.get(CourseCommand.BUILT_KEY).getAsString().equals(CourseCommand.BUILT_TEXT),
+        "en_us.json and the fallback differ for " + CourseCommand.BUILT_KEY);
     helper.succeed();
   }
 
@@ -121,7 +168,7 @@ public final class CourseGameTest {
   }
 
   // The sign stands left of the start line, text toward a player walking up (facing west here),
-  // and every line is a translation key of the station.
+  // and every line is a translation key of the station with its English text as fallback.
   private static void assertSign(GameTestHelper helper, CourseStation station) {
     BlockPos pos = local(station.right() - 1, 1, 0);
     helper.assertBlockPresent(Blocks.OAK_SIGN, pos);
@@ -133,8 +180,9 @@ public final class CourseGameTest {
       var contents = sign.getFrontText().getMessage(line, false).getContents();
       helper.assertTrue(
           contents instanceof TranslatableContents translatable
-              && translatable.getKey().equals(station.signKey(line)),
-          "Sign line " + line + " of " + station.id() + " is not its translation key");
+              && translatable.getKey().equals(station.signKey(line))
+              && station.lines().get(line).equals(translatable.getFallback()),
+          "Sign line " + line + " of " + station.id() + " is not its key and fallback");
     }
   }
 }

@@ -20,6 +20,9 @@ public final class CourseCommand {
   /** Translation key of the message sent after the course is built. */
   public static final String BUILT_KEY = "minelock.course.built";
 
+  /** English text of {@link #BUILT_KEY}, shown where the translation is missing. */
+  public static final String BUILT_TEXT = "Built the MineLock movement course";
+
   private CourseCommand() {}
 
   /**
@@ -28,10 +31,14 @@ public final class CourseCommand {
    * @param dispatcher The server's command dispatcher.
    */
   public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    // The requirement sits on the subcommand: Brigadier keeps the first requirement of a merged
+    // literal, so one on the root would apply to every later subcommand.
     dispatcher.register(
         Commands.literal(MineLockIds.MOD_ID)
-            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            .then(Commands.literal(COURSE).executes(context -> build(context.getSource()))));
+            .then(
+                Commands.literal(COURSE)
+                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                    .executes(context -> build(context.getSource()))));
   }
 
   // Builds the course facing the way the source looks, two blocks ahead of its feet.
@@ -39,7 +46,7 @@ public final class CourseCommand {
     Direction forward = Direction.fromYRot(source.getRotation().y);
     BlockPos origin = CourseBuilder.originFor(BlockPos.containing(source.getPosition()), forward);
     CourseBuilder.build(source.getLevel(), origin, forward);
-    source.sendSuccess(() -> Component.translatable(BUILT_KEY), true);
+    source.sendSuccess(() -> Component.translatableWithFallback(BUILT_KEY, BUILT_TEXT), true);
     return 1;
   }
 }
