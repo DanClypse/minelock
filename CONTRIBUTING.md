@@ -9,7 +9,7 @@ MineLock is a Minecraft mod (id `minelock`) that brings Deadlock's universal mov
 Rules that every contributor follows, written for agents but binding on everyone:
 
 - [.claude/rules/minecraft.md](.claude/rules/minecraft.md): engineering rules (verify every API in the decompiled sources, `common` plus loader modules, no runtime dependencies, mixin order, sides and threads, server authority, render API only, stable contracts, build and versions).
-- [.claude/rules/minelock.md](.claude/rules/minelock.md): scope, the research limits that Valve's terms set, camera and controls, multiplayer and configuration, interface parity, and how the spec, design and roadmap are defined.
+- [.claude/rules/minelock.md](.claude/rules/minelock.md): scope, the research limits that Valve's terms set (in Deadlock, setup cfgs, a passive key log and reading captures are automated; playing never is), camera and controls, multiplayer and configuration, interface parity, and how the spec, design and roadmap are defined.
 - [.claude/rules/java.md](.claude/rules/java.md): Javadoc, packages, comments and tests in Java.
 - [.claude/skills/mod-testing/SKILL.md](.claude/skills/mod-testing/SKILL.md): test levels, the movement course, Prism Launcher and server runs, and the evidence a PR needs.
 
@@ -50,6 +50,7 @@ Once per repository, and again whenever `.github/required-checks.txt` changes, a
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `npm run check`                                    | Everything below. CI runs it on every PR.                                                                 |
 | `npm run check:kit`                                | ESLint (JavaScript), Prettier, text style, kit tests in `tools/test/`                                     |
+| `npm run test:parity`                              | Tests of the Deadlock measurement tools in `tools/parity/` (dev only)                                     |
 | `npm run check:project`                            | `./gradlew check`: Spotless, javac (warnings and missing Javadoc fail), JUnit, headless server game tests |
 | `npm run format`                                   | Prettier on Markdown, JSON, YAML and JavaScript                                                           |
 | `./gradlew spotlessApply`                          | Format Java                                                                                               |
@@ -170,7 +171,7 @@ This project started from a Git workflow kit. Its files keep the workflow workin
 
 - `.claude/hooks/`, `.claude/settings.json`, `.claude/required-reading.json` (projects add their own rules to it), `.claude/skills/` (`git-workflow`, `roadmap`, `release`, `diagrams`, `project-setup`)
 - `.husky/`, `commitlint.config.js`, `scripts/check-text.mjs`, `scripts/setup-github.sh`, `.github/required-checks.txt` (projects add their own checks to it)
-- `tools/` (text style rules, ESLint plugin, kit tests), the `pr-meta` and `kit-windows` jobs in `.github/workflows/ci.yml`
+- `tools/` (text style rules, ESLint plugin, kit tests; `tools/parity/`, the Deadlock measurement tools, is MineLock's own), the `pr-meta` and `kit-windows` jobs in `.github/workflows/ci.yml`
 - The `check:kit` and `test:kit` scripts in `package.json`
 
 `tools/test/kit-contract.test.js` fails if an adaptation removes one of these guardrails.
