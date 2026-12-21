@@ -4,17 +4,17 @@ Start here to find your way around the code. Keep this file short and current: i
 
 ## Modules
 
-| Path                   | Purpose                                                                                                                                                                                   |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `common/`              | Loader independent logic as plain Java, with no Minecraft classes: ids, and the movement core, config model and packet formats as they are built. Its classes ship inside the Fabric jar. |
-| `fabric/`              | The Fabric mod: entrypoints (`src/main` for both sides, `src/client` for the client only), `fabric.mod.json` and mixin configs. Builds the jar that ships.                                |
-| `fabric/src/gametest/` | The test mod `minelock-test`: server and client game tests, with Fabric API as a test only dependency. Never shipped.                                                                     |
-| `fabric/src/test/`     | JUnit tests of the shipped jar (`ShippedJarTest`).                                                                                                                                        |
-| `gradle.properties`    | Every Minecraft, loader, library and tool version, and `mod_version`.                                                                                                                     |
-| `scripts/gradle.mjs`   | Runs the Gradle wrapper for npm scripts and lint-staged on Windows and Unix.                                                                                                              |
-| `scripts/`             | Project scripts run by npm and Git hooks.                                                                                                                                                 |
-| `tools/`               | Kit tooling: text style rules, ESLint plugin, kit tests (`tools/test/`).                                                                                                                  |
-| `.claude/`             | Instructions, skills and hooks for Claude Code.                                                                                                                                           |
+| Path                   | Purpose                                                                                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `common/`              | Loader independent logic as plain Java, with no Minecraft classes: ids, and the movement core, config model and packet formats as they are built. Its classes ship inside the Fabric jar.                                                         |
+| `fabric/`              | The Fabric mod: entrypoints (`src/main` for both sides, `src/client` for the client only), `fabric.mod.json` and mixin configs, mixins in `mixin`, and the movement course builder and `/minelock course` in `course`. Builds the jar that ships. |
+| `fabric/src/gametest/` | The test mod `minelock-test`: server and client game tests, with Fabric API as a test only dependency. Never shipped.                                                                                                                             |
+| `fabric/src/test/`     | JUnit tests of the shipped jar (`ShippedJarTest`).                                                                                                                                                                                                |
+| `gradle.properties`    | Every Minecraft, loader, library and tool version, and `mod_version`.                                                                                                                                                                             |
+| `scripts/gradle.mjs`   | Runs the Gradle wrapper for npm scripts and lint-staged on Windows and Unix.                                                                                                                                                                      |
+| `scripts/`             | Project scripts run by npm and Git hooks.                                                                                                                                                                                                         |
+| `tools/`               | Kit tooling: text style rules, ESLint plugin, kit tests (`tools/test/`).                                                                                                                                                                          |
+| `.claude/`             | Instructions, skills and hooks for Claude Code.                                                                                                                                                                                                   |
 
 ## Flows
 
