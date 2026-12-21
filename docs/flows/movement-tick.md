@@ -34,7 +34,7 @@ flowchart TD
 | failed         | `StaminaArc` failed action state, label                                                                                                                   |
 | jumpFromGround | `LivingEntity.jumpFromGround`, H-15 removes the sprint boost                                                                                              |
 | travelHead     | `LivingEntity.travel`, H-11                                                                                                                               |
-| moveRelative   | `LivingEntity.travelInAir`, H-12 on `getFrictionInfluencedSpeed`                                                                                          |
+| moveRelative   | `LivingEntity.handleRelativeFrictionAndCalculateMovement`, H-12 on `getFrictionInfluencedSpeed`                                                           |
 | move           | `Entity.move`, vanilla collision and step; H-16 while sliding                                                                                             |
-| decay          | H-14 `getEffectiveGravity`, H-13 the final `setDeltaMovement`                                                                                             |
+| decay          | H-14 `getEffectiveGravity`, H-13 both final `setDeltaMovement` calls of `travelInAir`                                                                     |
 | sendPosition   | `LocalPlayer.sendPosition`, then `ServerboundClientTickEndPacket` from `Minecraft.tick`                                                                   |
