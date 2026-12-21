@@ -162,7 +162,7 @@ Hooks H-11 to H-15 run on both sides but act only on a player whose movement is 
 
 ### Per player state
 
-`MovementState` is one mutable object per player, allocated at join and reused every tick: state id, ticks in state, stamina (double), wall jump slow timers (2), air jumps and air dashes used, down dash used, coyote ticks, jump gap ticks, slide cooldown, low friction ticks, wall jump fatigue ticks and sideways lock ticks, dash direction and tick, last client tick. The client keeps it on `ClientMovementController`; the server keeps a copy for each MineLock session. On respawn and on a change of dimension (H-38), the server restarts its copy (full stamina, counters cleared, state from the ground under the player) and sends a correction, and the client restarts from it, whichever player objects the game rebuilt. The session (handshake, settings, client tick count) lives on the connection and survives.
+`MovementState` is one mutable object per player, allocated at join and reused every tick: state id, ticks in state, stamina (double), wall jump slow timers (2), air jumps and air dashes used, down dash used, coyote ticks, jump gap ticks, low friction ticks and the slide's start kind, wall jump fatigue ticks and sideways lock ticks, dash direction and tick, last client tick. The client keeps it on `ClientMovementController`; the server keeps a copy for each MineLock session. On respawn and on a change of dimension (H-38), the server restarts its copy (full stamina, counters cleared, state from the ground under the player) and sends a correction, and the client restarts from it, whichever player objects the game rebuilt. The session (handshake, settings, client tick count) lives on the connection and survives.
 
 ### Config files
 
@@ -231,37 +231,39 @@ Each side loads its file at start (H-01, H-02). The server sends gameplay keys a
 
 ### Values per tick
 
-| Value                                | Per tick                                                                           | From                |
-| ------------------------------------ | ---------------------------------------------------------------------------------- | ------------------- |
-| Ground dash                          | 0.4536 b/t, constant, 14 ticks (6.35 blocks)                                       | AC-16               |
-| Air dash                             | 0.406 b/t, gravity off 9 ticks; cap along travel 0.564 b/t                         | AC-20, AC-21        |
-| Down dash                            | 0.714 b/t down                                                                     | AC-25               |
-| Dash jump                            | 0.567 b/t horizontal, 0.595 b/t up; window ticks 6 to 10                           | AC-26               |
-| Dash slide                           | 0.524 b/t, low friction 20 ticks                                                   | AC-30               |
-| Air jump                             | 0.707 b/t up                                                                       | AC-34               |
-| Wall jump                            | 0.735 b/t up; 0.181 b/t out (toward), 0.250 b/t (away); sideways at most 0.081 b/t | AC-60 to AC-62      |
-| Mantle glide                         | 0.443 b/t                                                                          | AC-57               |
-| Air drag                             | factor 0.989679 (1.03%)                                                            | AC-127              |
-| Slide start, slide end, crouch speed | 0.275, 0.137, 0.1525 b/t                                                           | AC-43, AC-45, AC-41 |
-| Slope acceleration, limit            | 0.0202 to 0.0343 b/t², 0.967 to 1.209 b/t                                          | AC-46               |
-| Stamina refill                       | 1/90 point; slowed 25% per wall jump for 100 ticks                                 | AC-08, AC-11        |
-| Ground friction                      | vanilla's (`blockFriction * 0.91`, 0.546)                                          | AC-17               |
+| Value                                | Per tick                                                                                                                                        | From                |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Ground dash                          | 0.4536 b/t, constant, 14 ticks (6.35 blocks)                                                                                                    | AC-16               |
+| Air dash                             | 0.406 b/t, gravity off 9 ticks; cap along travel 0.564 b/t                                                                                      | AC-20, AC-21        |
+| Down dash                            | 0.714 b/t down                                                                                                                                  | AC-25               |
+| Dash jump                            | 0.567 b/t horizontal, 0.595 b/t up; window ticks 6 to 10                                                                                        | AC-26               |
+| Dash slide                           | 0.524 b/t, low friction 20 ticks                                                                                                                | AC-30               |
+| Air jump                             | 0.707 b/t up                                                                                                                                    | AC-34               |
+| Wall jump                            | 0.735 b/t up; 0.181 b/t out (toward), 0.250 b/t (away); sideways at most 0.081 b/t                                                              | AC-60 to AC-62      |
+| Mantle glide                         | 0.443 b/t                                                                                                                                       | AC-57               |
+| Air drag                             | factor 0.989679 (1.03%)                                                                                                                         | AC-127              |
+| Slide start, slide end, crouch speed | 0.275, 0.137, 0.1525 b/t                                                                                                                        | AC-43, AC-45, AC-41 |
+| Slope acceleration, limit            | 0.0202 to 0.0343 b/t², 0.967 to 1.209 b/t                                                                                                       | AC-46               |
+| Stamina refill                       | 1/90 point; slowed 25% per wall jump for 100 ticks                                                                                              | AC-08, AC-11        |
+| Ground friction                      | vanilla's (`blockFriction * 0.91`, 0.546), also between slides and after a dash, pending [#31](https://github.com/DanClypse/minelock/issues/31) | AC-17               |
 
-Slide friction reads the data's Source style factors directly (`v' = v * exp(-f / 20)`), pending [#26](https://github.com/DanClypse/minelock/issues/26):
+Slide friction is the measured loss per tick of AC-44 ([#26](https://github.com/DanClypse/minelock/issues/26)). H-13 applies it to horizontal speed in place of vanilla's ground friction while sliding, so it holds whatever MineLock's ground friction is. Each slide starts a low friction phase whose length and rate depend on how it started; after the phase it loses 15% per tick until it ends below 0.137 b/t (AC-45).
 
-| Phase                     | Factor per second | Factor per tick      |
-| ------------------------- | ----------------- | -------------------- |
-| Flat                      | 0.8               | 0.960789             |
-| Low friction phase        | 0.05              | 0.997503             |
-| After a dash slide (20 t) | 0.175             | 0.991288             |
-| Downhill                  | 0.15              | 0.992528             |
-| Uphill                    | 1.0 to 1.5        | 0.951229 to 0.927743 |
+| Slide started by                                       | Low friction phase | Loss per tick in the phase | Factor per tick |
+| ------------------------------------------------------ | ------------------ | -------------------------- | --------------- |
+| Crouch from walking or sprinting, or a crouch re-press | 12 ticks           | 1.24%                      | 0.9876          |
+| Landing or mantling (mantle glide)                     | 15 ticks           | 0.94%                      | 0.9906          |
+| Dash slide                                             | 20 ticks           | 3.4%                       | 0.966           |
+| Leaving a slope onto flat ground                       | timer set to 12    | 1.24%                      | 0.9876          |
+| After the phase, on flat ground                        | none               | 15%                        | 0.85            |
 
-With this reading a crouch glide of AC-51 keeps about 86% after 3 s, below the 90% it requires; #26 asks for the measurement that settles it, and the slide task meets AC-51 with the measured values.
+On slopes, outside the low friction phase, the data's slope factors multiply Deadlock's measured ground friction of about 4.1 per second, as the flat factor does (0.8 times 4.1 gives the measured 3.28): downhill 0.15 gives 3.0% per tick, uphill 1.0 to 1.5 gives 18.5% to 26.5% per tick, on top of the slope acceleration of AC-46. These are derived, not measured.
+
+A crouch re-press starts a new slide in the tick it is pressed when the player is above 0.275 b/t, at the speed they have, with no speed gained and no wait after the last slide (AC-50, AC-51). A landing slide keeps the horizontal speed the player landed with (AC-49). Tapping crouch therefore keeps less speed than holding it: each tick between a release and a re-press costs vanilla's ground friction.
 
 Air strafing uses the Source air accelerate form through H-12: per tick, `add = min(a, w - v · wishdir)`, never negative, along the wish direction, with the gain halved above 0.363 b/t (AC-68, AC-69). `a` and `w` are chosen in the air strafe task from [#11](https://github.com/DanClypse/minelock/issues/11).
 
-Fixed counts: coyote time 3 ticks, time between jumps 3 ticks, down dash double tap 9 ticks, slide cooldown 17 ticks, wall jump fatigue 25 ticks (a linear ramp from 20% to full power), sideways input lock after a wall jump 19 ticks, slide bunnyhop penalty for slides under 10 ticks, mantle climb 4, 6, 8 or 10 ticks by ledge height.
+Fixed counts: coyote time 3 ticks, time between jumps 3 ticks, down dash double tap 9 ticks, no wait between slides, wall jump fatigue 25 ticks (a linear ramp from 20% to full power), sideways input lock after a wall jump 19 ticks, slide bunnyhop penalty for slides under 10 ticks, mantle climb 4, 6, 8 or 10 ticks by ledge height.
 
 ### States
 
@@ -270,7 +272,7 @@ stateDiagram-v2
   [*] --> Off
   Off --> Ground: settings received
   Ground --> Dash: dash key
-  Ground --> Slide: crouch above 0.275 b/t
+  Ground --> Slide: crouch press above 0.275 b/t, also the tick after a release
   Ground --> Air: jump or leave ground
   Ground --> Mantle: jump at a ledge
   Dash --> Air: dash jump, ledge
@@ -282,7 +284,7 @@ stateDiagram-v2
   AirDash --> Air: 9 ticks
   Air --> Mantle: jump at a ledge
   Air --> Ground: land
-  Air --> Slide: land holding crouch above 0.275 b/t
+  Air --> Slide: land holding crouch above 0.275 b/t, landing speed kept
   Mantle --> Ground: climb ends
   Mantle --> Slide: crouch held, mantle glide
   Ground --> Suspended: vanilla state
@@ -401,9 +403,9 @@ Choice: one builder for the command and the game tests. Because: the ACs with ge
 
 Choice: refill and timers advance per client tick on both sides. Because: AC-08's 90 ticks per point and AC-111's latency independence. Not used: server ticks (lag changes what is allowed).
 
-### D-18: Slide friction read directly, pending #26
+### D-18: Slide friction as measured rates
 
-Choice: the per tick factors under [Values per tick](#values-per-tick). Because: AC-44 names the phases; [#26](https://github.com/DanClypse/minelock/issues/26) measures the values, and AC-51 is checked against them. Not used: tuning to AC-51 now (no measurement).
+Choice: the absolute losses per tick of AC-44, by how the slide started, applied by H-13 instead of ground friction while sliding; a re-press above the slide threshold starts a new slide at once. Because: AC-44, AC-45, AC-49 to AC-51, measured in [#26](https://github.com/DanClypse/minelock/issues/26). Not used: the data's factors times vanilla's ground friction (vanilla's 45% per tick would end every slide within a few ticks).
 
 ### D-19: Source style air acceleration
 
@@ -415,35 +417,36 @@ Choice: H-09 and H-10 sprint in any direction of input; H-29 removes the sprint'
 
 ## Risks
 
-| Id      | Scenario                                                                    | Required behavior                                                                   | Test                                                                  |
-| ------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| RISK-01 | 100 ms round trip with jitter; the server sees actions late                 | no correction for dash, dash jump, wall jump on flat ground                         | client game test `LatencyGameTest` with the latency injector, AC-111  |
-| RISK-02 | modified client sends dashes with too little stamina                        | refused, stamina and position corrected within 2 ticks                              | `ActionValidatorTest`, client game test, AC-110                       |
-| RISK-03 | dash spam: actions faster than allowed, or a tick end flood to refill       | cooldowns enforced; tick ends beyond the budget advance nothing                     | `ActionValidatorTest.tickBudget`                                      |
-| RISK-04 | wall climb: endless wall jumps up one wall                                  | fatigue and costs apply on the server; a wall jump with no wall in reach is refused | `ActionValidatorTest.wallJump`, client game test on the course        |
-| RISK-05 | fake ground: the client reports landing to reset air jumps                  | counters reset only when a collision query finds ground under the player            | `ActionValidatorTest.groundCheck`                                     |
-| RISK-06 | speed hack inside vanilla's 10 b/t limit                                    | the envelope corrects more than 1 block of excess                                   | `SpeedEnvelopeTest`                                                   |
-| RISK-07 | jump in the air with an elytra                                              | elytra flight starts, no air jump, no stamina spent                                 | client game test `SuspendedStatesGameTest`                            |
-| RISK-08 | swimming, riding, ladders, powder snow, creative flight                     | vanilla movement, no action, stamina refills                                        | `SuspendedStatesGameTest`, `MovementCoreTest.suspended`               |
-| RISK-09 | sneaking at an edge; sliding to an edge                                     | crouch stops at edges (AC-06); a slide goes over                                    | client game test `EdgeGameTest` on the course                         |
-| RISK-10 | fall damage modes                                                           | AC-39 and AC-40 for each mode                                                       | client game test `FallDamageGameTest`                                 |
-| RISK-11 | floating kick: air dash altitude hold, mantle, chained moves                | no kick, with `airJumps` and `airDashes` at 5                                       | client game test `FloatingKickGameTest`                               |
-| RISK-12 | "moved too quickly" or "moved wrongly" from vanilla checks during dashes    | no vanilla correction on the course                                                 | local dedicated server with a MineLock client, mod-testing level 8    |
-| RISK-13 | another camera mod is installed                                             | MineLock leaves the camera alone, the arc stays                                     | `CompatTest` with a fake loader answer, AC-97                         |
-| RISK-14 | another movement mod changes the same methods                               | start fails loudly or MineLock logs the conflict                                    | Prism run with each listed mod, mod-testing level 6                   |
-| RISK-15 | MineLock client on a vanilla server                                         | mechanics off within 20 ticks, the dash key sprints, no kick                        | client game test with `minelock.test.disableServer`, AC-108           |
-| RISK-16 | vanilla client on a MineLock server                                         | joins and plays as vanilla                                                          | local dedicated server with a vanilla Prism instance, level 8, AC-109 |
-| RISK-17 | bunnyhops gain speed without limit                                          | each landing jump keeps at most the landing speed                                   | `MovementCoreTest.bunnyhop`, AC-70                                    |
-| RISK-18 | first start overwrites a player's own key bindings                          | only vanilla defaults move                                                          | client game test `KeyMigrationGameTest`, AC-99                        |
-| RISK-19 | singleplayer pause or `/tick freeze`                                        | no refill or timer advance without client ticks; no correction on resume            | client game test `PauseGameTest`                                      |
-| RISK-20 | allocations in the tick or frame path cause stutter                         | zero allocations per tick in core, validator and arc                                | `AllocationTest` with `ThreadMXBean` allocation counters              |
-| RISK-21 | budgets exceeded with many players                                          | AC-122 to AC-124                                                                    | `BudgetBenchmark` JUnit timing test, packet size test                 |
-| RISK-22 | death, respawn or dimension change in the middle of a dash or slide         | both sides restart from the server's correction with full stamina; no stale state   | client game test `RespawnGameTest`                                    |
-| RISK-23 | knockback or an explosion during a dash                                     | the dash ends and the impulse wins; the envelope grace applies                      | client game test `KnockbackGameTest`                                  |
-| RISK-24 | a hook throws                                                               | mechanics off for the session, vanilla movement continues, a log and a chat line    | `MovementCoreTest.failSafe`, client game test                         |
-| RISK-25 | stairs end a slope slide because the player drops between steps             | a slide survives up to 4 airborne ticks over drops of at most 0.6 blocks            | client game test on the course's stair runs, AC-46                    |
-| RISK-26 | the crosshair target differs from what the player hits in the shoulder view | outline and hit match the eye ray                                                   | client game test `AimGameTest`, AC-93                                 |
-| RISK-27 | the camera clips into blocks near walls                                     | never inside a block                                                                | client game test screenshots, AC-92                                   |
+| Id      | Scenario                                                                                                                    | Required behavior                                                                   | Test                                                                  |
+| ------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| RISK-01 | 100 ms round trip with jitter; the server sees actions late                                                                 | no correction for dash, dash jump, wall jump on flat ground                         | client game test `LatencyGameTest` with the latency injector, AC-111  |
+| RISK-02 | modified client sends dashes with too little stamina                                                                        | refused, stamina and position corrected within 2 ticks                              | `ActionValidatorTest`, client game test, AC-110                       |
+| RISK-03 | dash spam: actions faster than allowed, or a tick end flood to refill                                                       | cooldowns enforced; tick ends beyond the budget advance nothing                     | `ActionValidatorTest.tickBudget`                                      |
+| RISK-04 | wall climb: endless wall jumps up one wall                                                                                  | fatigue and costs apply on the server; a wall jump with no wall in reach is refused | `ActionValidatorTest.wallJump`, client game test on the course        |
+| RISK-05 | fake ground: the client reports landing to reset air jumps                                                                  | counters reset only when a collision query finds ground under the player            | `ActionValidatorTest.groundCheck`                                     |
+| RISK-06 | speed hack inside vanilla's 10 b/t limit                                                                                    | the envelope corrects more than 1 block of excess                                   | `SpeedEnvelopeTest`                                                   |
+| RISK-07 | jump in the air with an elytra                                                                                              | elytra flight starts, no air jump, no stamina spent                                 | client game test `SuspendedStatesGameTest`                            |
+| RISK-08 | swimming, riding, ladders, powder snow, creative flight                                                                     | vanilla movement, no action, stamina refills                                        | `SuspendedStatesGameTest`, `MovementCoreTest.suspended`               |
+| RISK-09 | sneaking at an edge; sliding to an edge                                                                                     | crouch stops at edges (AC-06); a slide goes over                                    | client game test `EdgeGameTest` on the course                         |
+| RISK-10 | fall damage modes                                                                                                           | AC-39 and AC-40 for each mode                                                       | client game test `FallDamageGameTest`                                 |
+| RISK-11 | floating kick: air dash altitude hold, mantle, chained moves                                                                | no kick, with `airJumps` and `airDashes` at 5                                       | client game test `FloatingKickGameTest`                               |
+| RISK-12 | "moved too quickly" or "moved wrongly" from vanilla checks during dashes                                                    | no vanilla correction on the course                                                 | local dedicated server with a MineLock client, mod-testing level 8    |
+| RISK-13 | another camera mod is installed                                                                                             | MineLock leaves the camera alone, the arc stays                                     | `CompatTest` with a fake loader answer, AC-97                         |
+| RISK-14 | another movement mod changes the same methods                                                                               | start fails loudly or MineLock logs the conflict                                    | Prism run with each listed mod, mod-testing level 6                   |
+| RISK-15 | MineLock client on a vanilla server                                                                                         | mechanics off within 20 ticks, the dash key sprints, no kick                        | client game test with `minelock.test.disableServer`, AC-108           |
+| RISK-16 | vanilla client on a MineLock server                                                                                         | joins and plays as vanilla                                                          | local dedicated server with a vanilla Prism instance, level 8, AC-109 |
+| RISK-17 | bunnyhops gain speed without limit                                                                                          | each landing jump keeps at most the landing speed                                   | `MovementCoreTest.bunnyhop`, AC-70                                    |
+| RISK-18 | first start overwrites a player's own key bindings                                                                          | only vanilla defaults move                                                          | client game test `KeyMigrationGameTest`, AC-99                        |
+| RISK-19 | singleplayer pause or `/tick freeze`                                                                                        | no refill or timer advance without client ticks; no correction on resume            | client game test `PauseGameTest`                                      |
+| RISK-20 | allocations in the tick or frame path cause stutter                                                                         | zero allocations per tick in core, validator and arc                                | `AllocationTest` with `ThreadMXBean` allocation counters              |
+| RISK-21 | budgets exceeded with many players                                                                                          | AC-122 to AC-124                                                                    | `BudgetBenchmark` JUnit timing test, packet size test                 |
+| RISK-22 | death, respawn or dimension change in the middle of a dash or slide                                                         | both sides restart from the server's correction with full stamina; no stale state   | client game test `RespawnGameTest`                                    |
+| RISK-23 | knockback or an explosion during a dash                                                                                     | the dash ends and the impulse wins; the envelope grace applies                      | client game test `KnockbackGameTest`                                  |
+| RISK-24 | a hook throws                                                                                                               | mechanics off for the session, vanilla movement continues, a log and a chat line    | `MovementCoreTest.failSafe`, client game test                         |
+| RISK-25 | stairs end a slope slide because the player drops between steps                                                             | a slide survives up to 4 airborne ticks over drops of at most 0.6 blocks            | client game test on the course's stair runs, AC-46                    |
+| RISK-28 | a crouch re-press on the tick after a release reaches the server as a slide start while its copy still counts the old slide | the slide end and the new start both apply in order; no correction                  | `ActionValidatorTest.slideRepress`, AC-50                             |
+| RISK-26 | the crosshair target differs from what the player hits in the shoulder view                                                 | outline and hit match the eye ray                                                   | client game test `AimGameTest`, AC-93                                 |
+| RISK-27 | the camera clips into blocks near walls                                                                                     | never inside a block                                                                | client game test screenshots, AC-92                                   |
 
 The client game tests in this table run on a dedicated server context (`TestDedicatedServerContext`), so every move goes through `handleMovePlayer` and the payloads as in multiplayer.
 
