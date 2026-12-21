@@ -95,6 +95,24 @@ class ArcAnimationTest {
     assertEquals(77, ArcColors.TRACK >>> 24);
   }
 
+  // AC-82: visible at full stamina, unless hud.fadeWhenFull fades it over 300 ms after 3 s.
+  @Test
+  void fadeWhenFull() {
+    ArcAnimation arc = new ArcAnimation();
+    arc.full(true, 1000);
+    assertEquals(1, arc.opacity(false, 60_000), EPSILON);
+    assertEquals(1, arc.opacity(true, 4000), EPSILON);
+    assertEquals(0.5, arc.opacity(true, 4150), EPSILON);
+    assertEquals(0, arc.opacity(true, 4300), EPSILON);
+    // Spending shows the arc at once; full again restarts the 3 s.
+    arc.full(false, 5000);
+    assertEquals(1, arc.opacity(true, 5000), EPSILON);
+    arc.full(true, 6000);
+    arc.full(true, 8000);
+    assertEquals(1, arc.opacity(true, 9000), EPSILON);
+    assertEquals(0, arc.opacity(true, 9300), EPSILON);
+  }
+
   // RISK-20: a frame's queries allocate nothing.
   @Test
   void queriesAllocateNothing() {
@@ -121,7 +139,9 @@ class ArcAnimationTest {
         arc.fail(now);
       }
       arc.window(ArcAnimation.dashJumpWindow(true, frame % 15, 2, 1), now);
+      arc.full(frame % 300 < 200, now);
       sum += arc.fillFactor(now) + arc.windowBlend(now) + arc.failOpacity(now) + arc.shake(now);
+      sum += arc.opacity(true, now);
       for (int section = 0; section < geometry.sections(); section++) {
         sum += geometry.startDegrees(section) + ArcGeometry.sectionFill(section, frame % 4);
       }
