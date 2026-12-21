@@ -2,7 +2,7 @@
   "required": true,
   "package": "io.github.danclypse.minelock.fabric.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": [],
+  "client": ["SpikeGuiGraphicsAccessor", "SpikeGuiMixin"],
   "injectors": {
     "defaultRequire": 1
   },
