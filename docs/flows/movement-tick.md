@@ -23,18 +23,18 @@ flowchart TD
   sendPosition --> done([tick ends])
 ```
 
-| Node           | Code                                                                                               |
-| -------------- | -------------------------------------------------------------------------------------------------- |
-| inputTick      | `KeyboardInput.tick`, H-09 sets the sprint flag                                                    |
-| sprint         | `LocalPlayer.aiStep`: `canStartSprinting`, `shouldStopRunSprinting` (H-10), `tryToStartFallFlying` |
-| suspended      | `MovementCore` `Suspended` state: elytra, fluids, riding, climbables, creative flight              |
-| controller     | H-08, before `super.aiStep()` in `LocalPlayer.aiStep`                                              |
-| decide         | `MovementCore`: state, timers, stamina, counters, `WorldProbe` queries                             |
-| apply          | `ClientMovementController`: velocity, sounds, particles, `minelock:m` action payload               |
-| failed         | `StaminaArc` failed action state, label                                                            |
-| jumpFromGround | `LivingEntity.jumpFromGround`, H-15 removes the sprint boost                                       |
-| travelHead     | `LivingEntity.travel`, H-11                                                                        |
-| moveRelative   | `LivingEntity.travelInAir`, H-12 on `getFrictionInfluencedSpeed`                                   |
-| move           | `Entity.move`, vanilla collision and step; H-16 while sliding                                      |
-| decay          | H-14 `getEffectiveGravity`, H-13 the final `setDeltaMovement`                                      |
-| sendPosition   | `LocalPlayer.sendPosition`, then `ServerboundClientTickEndPacket` from `Minecraft.tick`            |
+| Node           | Code                                                                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| inputTick      | `KeyboardInput.tick`, H-09 sets the sprint flag                                                                                                           |
+| sprint         | `LocalPlayer.aiStep`: `canStartSprinting`, `shouldStopRunSprinting` (H-10), `tryToStartFallFlying` only when the jump press is no wall or air jump (H-39) |
+| suspended      | `MovementCore` `Suspended` state: elytra, fluids, riding, climbables, creative flight                                                                     |
+| controller     | H-08, before `super.aiStep()` in `LocalPlayer.aiStep`                                                                                                     |
+| decide         | `MovementCore`: state, timers, stamina, counters, `WorldProbe` queries                                                                                    |
+| apply          | `ClientMovementController`: velocity, sounds, particles, `minelock:m` action payload                                                                      |
+| failed         | `StaminaArc` failed action state, label                                                                                                                   |
+| jumpFromGround | `LivingEntity.jumpFromGround`, H-15 removes the sprint boost                                                                                              |
+| travelHead     | `LivingEntity.travel`, H-11                                                                                                                               |
+| moveRelative   | `LivingEntity.travelInAir`, H-12 on `getFrictionInfluencedSpeed`                                                                                          |
+| move           | `Entity.move`, vanilla collision and step; H-16 while sliding                                                                                             |
+| decay          | H-14 `getEffectiveGravity`, H-13 the final `setDeltaMovement`                                                                                             |
+| sendPosition   | `LocalPlayer.sendPosition`, then `ServerboundClientTickEndPacket` from `Minecraft.tick`                                                                   |
