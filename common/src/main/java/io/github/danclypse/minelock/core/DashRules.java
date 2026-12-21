@@ -13,6 +13,15 @@ public record DashRules(double groundDashSpeed, int groundDashTicks) {
   /** Ground dash length in ticks: 0.68 s (docs/PARITY.md, ground dash duration). */
   public static final int GROUND_DASH_TICKS = 14;
 
+  /**
+   * First dash tick of the dash jump window, counted from 0 on the tick the dash starts: 0.30 s
+   * (AC-26; docs/PARITY.md, dash jump window).
+   */
+  public static final int DASH_JUMP_FIRST_TICK = 6;
+
+  /** Last dash tick of the dash jump window, inclusive: 0.50 s, 5 ticks in all (AC-26). */
+  public static final int DASH_JUMP_LAST_TICK = 10;
+
   /** The defaults at the default speed scale of 0.635: 0.4536 b/t for 14 ticks (AC-16). */
   public static final DashRules DEFAULTS = forSpeedScale(0.635);
 
