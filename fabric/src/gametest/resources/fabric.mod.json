@@ -16,6 +16,7 @@
     "fabric-client-gametest": [
       "io.github.danclypse.minelock.fabric.test.client.ClientSetupGameTest",
       "io.github.danclypse.minelock.fabric.test.client.PayloadClientGameTest",
+      "io.github.danclypse.minelock.fabric.test.client.BuiltInPackGameTest",
       "io.github.danclypse.minelock.fabric.test.client.HandshakeClientGameTest"
     ]
   },
