@@ -1,7 +1,12 @@
 package io.github.danclypse.minelock.fabric.test;
 
 import io.github.danclypse.minelock.MineLockIds;
+import io.github.danclypse.minelock.config.ConfigFile;
+import io.github.danclypse.minelock.config.ConfigSide;
+import io.github.danclypse.minelock.fabric.MineLockFabric;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
@@ -21,6 +26,24 @@ public final class SetupGameTest {
   public void modIsLoaded(GameTestHelper helper) {
     helper.assertTrue(
         FabricLoader.getInstance().isModLoaded(MineLockIds.MOD_ID), "MineLock is not loaded");
+    helper.succeed();
+  }
+
+  /**
+   * Fails when H-01 did not load the server config from its file in the config folder.
+   *
+   * @param helper The game test helper.
+   */
+  @GameTest
+  public void serverConfigIsLoaded(GameTestHelper helper) {
+    // AC-114: the server's file exists after start and holds the values in use.
+    Path configDir = FabricLoader.getInstance().getConfigDir();
+    helper.assertTrue(
+        Files.exists(configDir.resolve(ConfigSide.SERVER.fileName())),
+        "minelock-server.json was not written");
+    helper.assertTrue(
+        MineLockFabric.SERVER_CONFIG.equals(ConfigFile.load(configDir, ConfigSide.SERVER).config()),
+        "The server config in use differs from its file");
     helper.succeed();
   }
 
