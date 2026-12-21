@@ -1,11 +1,14 @@
 package io.github.danclypse.minelock.net;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.danclypse.minelock.config.Config;
 import io.github.danclypse.minelock.config.ConfigJson;
+import io.github.danclypse.minelock.config.ConfigKey;
+import io.github.danclypse.minelock.config.ConfigKeys;
 import io.github.danclypse.minelock.config.ConfigSide;
 import io.github.danclypse.minelock.core.MovementMode;
 import java.util.Arrays;
@@ -155,6 +158,30 @@ class PayloadCodecTest {
                 PayloadCodec.PROTOCOL,
                 Config.defaults(ConfigSide.SERVER),
                 Map.of("camera.side", "left")));
+  }
+
+  // AC-112, AC-113: the server's settings carry each locked key at its matrix default (#87), and
+  // the client takes those values over its own while keeping the rest.
+  @Test
+  void settingsLockClientKeys() {
+    MineLockPayload.Settings settings = MineLockPayload.Settings.of(SERVER);
+    assertEquals(PayloadCodec.PROTOCOL, settings.protocol());
+    assertEquals(Map.of("camera.side", "right", "hud.arcScale", 1.0), settings.locked());
+    Map<String, Object> own = new LinkedHashMap<>();
+    for (ConfigKey key : ConfigKeys.CLIENT_KEYS) {
+      own.put(key.name(), Config.defaults(ConfigSide.CLIENT).value(key));
+    }
+    own.put("camera.side", "left");
+    own.put("hud.arcScale", 1.5);
+    own.put("hud.showNumber", true);
+    Config used = settings.lock(Config.of(ConfigSide.CLIENT, own));
+    assertEquals("right", used.get(ConfigKeys.CAMERA_SIDE));
+    assertEquals(1.0, used.get(ConfigKeys.HUD_ARC_SCALE));
+    assertTrue(used.get(ConfigKeys.HUD_SHOW_NUMBER));
+    Config defaults = Config.defaults(ConfigSide.CLIENT);
+    assertSame(
+        defaults, MineLockPayload.Settings.of(Config.defaults(ConfigSide.SERVER)).lock(defaults));
+    assertThrows(IllegalArgumentException.class, () -> settings.lock(SERVER));
   }
 
   private static byte[] write(MineLockPayload payload) {

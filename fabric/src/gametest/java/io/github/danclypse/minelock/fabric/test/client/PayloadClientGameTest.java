@@ -28,7 +28,8 @@ public final class PayloadClientGameTest implements FabricClientGameTest {
   public PayloadClientGameTest() {}
 
   /**
-   * Sends a hello and 100 action payloads, one per client tick, then checks the server's session.
+   * Sends 100 action payloads after H-23's hello, one per client tick, then checks the server's
+   * session.
    *
    * @param context The client game test context.
    * @throws AssertionError When a payload is lost, out of order or drops the connection.
@@ -38,12 +39,6 @@ public final class PayloadClientGameTest implements FabricClientGameTest {
     try (TestDedicatedServerContext server = context.worldBuilder().createServer();
         TestServerConnection connection = server.connect()) {
       connection.getClientLevel().waitForChunksRender();
-      context.runOnClient(client ->
-          client
-              .getConnection()
-              .send(
-                  new ServerboundCustomPayloadPacket(
-                      MineLockPacket.of(new MineLockPayload.Hello(PayloadCodec.PROTOCOL)))));
       // One action per client tick, as the movement controller sends them.
       for (int tick = 0; tick < ACTIONS; tick++) {
         int clientTick = tick;

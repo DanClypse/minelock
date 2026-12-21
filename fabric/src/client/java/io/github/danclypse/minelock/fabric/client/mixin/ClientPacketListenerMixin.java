@@ -1,10 +1,12 @@
 package io.github.danclypse.minelock.fabric.client.mixin;
 
-import io.github.danclypse.minelock.fabric.MineLockFabric;
+import io.github.danclypse.minelock.fabric.client.movement.MineLockClientConnection;
+import io.github.danclypse.minelock.fabric.client.movement.MineLockClientSession;
 import io.github.danclypse.minelock.fabric.compat.mc.MineLockPacket;
-import io.github.danclypse.minelock.net.MineLockPayload;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundLoginPacket;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,36 +14,39 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * H-20: takes MineLock's payloads on the client's main thread before vanilla logs them as unknown.
- * A refused payload, or one meant for servers, is dropped with one log line per connection.
+ * The client's end of MineLock's channel, one session per connection. H-20 takes MineLock's
+ * payloads on the main thread before vanilla logs them as unknown; H-23 says hello once the login
+ * packet has set up the game.
  */
 @Mixin(ClientPacketListener.class)
-abstract class ClientPacketListenerMixin {
-  @Unique private boolean minelock$droppedOne;
+abstract class ClientPacketListenerMixin implements MineLockClientConnection {
+  @Unique private @Nullable MineLockClientSession minelock$session;
 
+  @Override
+  public MineLockClientSession minelock$session() {
+    if (minelock$session == null) {
+      minelock$session = new MineLockClientSession((ClientPacketListener) (Object) this);
+    }
+    return minelock$session;
+  }
+
+  // H-20. Vanilla's common listener has already moved the payload to the main thread.
   @Inject(
       method =
           "handleCustomPayload(Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V",
       at = @At("HEAD"),
       cancellable = true)
   private void minelock$receive(CustomPacketPayload payload, CallbackInfo ci) {
-    if (!(payload instanceof MineLockPacket packet)) {
-      return;
+    if (payload instanceof MineLockPacket packet) {
+      ci.cancel();
+      minelock$session().receive(packet);
     }
-    ci.cancel();
-    MineLockPayload received = packet.payload();
-    if (received instanceof MineLockPayload.Settings
-        || received instanceof MineLockPayload.Correction) {
-      // Settings and corrections are logged at debug level; no client code acts on them.
-      MineLockFabric.LOGGER.debug("Received MineLock {}", received);
-      return;
-    }
-    if (!minelock$droppedOne) {
-      minelock$droppedOne = true;
-      MineLockFabric.LOGGER.warn(
-          "Dropped a malformed MineLock payload from the server: {} (further ones are dropped"
-              + " silently)",
-          received == null ? packet.error() : "a client payload sent to the client");
-    }
+  }
+
+  // H-23. The method's first pass on the network thread throws to reschedule, so this runs once,
+  // on the main thread.
+  @Inject(method = "handleLogin", at = @At("TAIL"))
+  private void minelock$login(ClientboundLoginPacket packet, CallbackInfo ci) {
+    minelock$session().login();
   }
 }
