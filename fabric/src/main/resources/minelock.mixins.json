@@ -2,7 +2,7 @@
   "required": true,
   "package": "io.github.danclypse.minelock.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": [],
+  "mixins": ["CommandsMixin"],
   "injectors": {
     "defaultRequire": 1
   },
