@@ -7,5 +7,7 @@
   "minelock.course.dash_wall.1": "Dash into wall",
   "minelock.course.dash_wall.2": "Dash from the",
   "minelock.course.dash_wall.3": "lime line: stop",
-  "minelock.course.dash_wall.4": "at the wall"
+  "minelock.course.dash_wall.4": "at the wall",
+  "minelock.pack.description": "Language files for MineLock",
+  "minelock.pack.title": "MineLock"
 }
