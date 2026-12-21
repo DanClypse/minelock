@@ -73,8 +73,8 @@ What MineLock relies on in Minecraft 26.1.2, confirmed in the decompiled sources
 
 ### Custom payloads
 
-- `ServerboundCustomPayloadPacket.STREAM_CODEC` and `ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC` use `CustomPacketPayload.codec(fallback, [BrandPayload])`. Unknown ids go to the fallback `DiscardedPayload.codec(id, max)`, with a limit of 32767 bytes serverbound and 1048576 clientbound.
-- `ServerGamePacketListenerImpl.handleCustomPayload` is empty and does not switch threads. `ClientCommonPacketListenerImpl.handleCustomPayload` drops a `DiscardedPayload` silently, otherwise switches to the main thread and calls `ClientPacketListener.handleCustomPayload(CustomPacketPayload)`, which logs an unknown payload. `PacketUtils.ensureRunningOnSameThread` schedules a packet on the main thread in arrival order.
+- `ServerboundCustomPayloadPacket.STREAM_CODEC` and `ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC` use `CustomPacketPayload.codec(fallback, [BrandPayload])`. Unknown ids go to the fallback `DiscardedPayload.codec(id, max)`, with a limit of 32767 bytes serverbound and 1048576 clientbound. The dispatch asks the fallback again for every packet it encodes or decodes, so H-18 returns one shared codec and allocates nothing per packet.
+- `ServerGamePacketListenerImpl.handleCustomPayload` is empty and does not switch threads; `handleMovePlayer` and `handleClientTickEnd` switch with `PacketUtils.ensureRunningOnSameThread(packet, this, player.level())`. `ClientCommonPacketListenerImpl.handleCustomPayload` drops a `DiscardedPayload` silently, otherwise switches to the main thread and calls `ClientPacketListener.handleCustomPayload(CustomPacketPayload)`, which logs an unknown payload. `PacketUtils.ensureRunningOnSameThread` schedules a packet on the main thread in arrival order.
 - Without Fabric API nothing registers payload types, language files or sounds for mods.
 
 ### HUD rendering
@@ -191,7 +191,7 @@ Breaking when changed (`!` in the commit): the config keys and their meaning, th
 
 ### Threads
 
-Movement runs on the client's main thread inside `LocalPlayer.tick` and on the server thread. Payloads arrive on the network thread: H-19 schedules them with `PacketUtils.ensureRunningOnSameThread`, which keeps them in order with vanilla's move and tick end packets from the same client. Rendering reads `MovementState` through values the tick copies into a small render snapshot, so a frame never sees a half updated state.
+Movement runs on the client's main thread inside `LocalPlayer.tick` and on the server thread. Payloads arrive on the network thread: H-19 schedules them with `PacketUtils.ensureRunningOnSameThread(packet, this, player.level())`, the same call and executor as vanilla's move and tick end packets, which keeps them in arrival order with those packets from the same client. On the client, `ClientCommonPacketListenerImpl.handleCustomPayload` moves to the main thread before H-20 runs. Rendering reads `MovementState` through values the tick copies into a small render snapshot, so a frame never sees a half updated state.
 
 ### Session and handshake
 
@@ -474,7 +474,7 @@ The client game tests in this table run on a dedicated server context (`TestDedi
 
 Each becomes a spike issue with a timebox when the roadmap is built; its findings replace the open question here.
 
-- **S-01: payloads without Fabric API.** Does H-18's codec survive `CustomPacketPayload.codec` on both sides and reach H-19 and H-20 in order with move packets, on a dedicated server? Timebox 1 day. Blocks every multiplayer task.
+- **S-01: payloads without Fabric API ([#53](https://github.com/DanClypse/minelock/issues/53)).** H-18's codec carries `minelock:m` both ways through vanilla's payload dispatch, and H-19 and H-20 receive every payload in order. A dev client and a dev dedicated server with only Fabric Loader and MineLock, and a client game test with Fabric API on a dedicated server, each sent 100 payloads, one per client tick while walking: the server handled each payload after the previous tick end and before that tick's move packet, all 100 echoes came back in order on the client's main thread, and no side logged an unknown payload. A payload of a type byte, a varint and 12 more bytes has a body of 25 bytes, 11 of them the channel name. A vanilla peer is not exercised here; the session handshake task covers it (AC-108, AC-109).
 - **S-02: required built in pack.** Does H-34 load `lang` and `sounds.json` from the jar in a production Prism run without Fabric API? Timebox half a day. Blocks the failed action label and AC-125.
 - **S-03: arc render element.** Does a custom `GuiElementRenderState` on `RenderPipelines.GUI` with float vertices draw smoothly at GUI scales 1 to 4, under 0.05 ms? Timebox 1 day. Blocks REQ-HUD-01.
 - **S-04: travel hooks compose with vanilla ([#52](https://github.com/DanClypse/minelock/issues/52)).** On a flat dedicated server in survival, with a client that does not own the server, H-11 to H-15 move the player as the model asks and vanilla never corrects it. A set velocity of 0.4536 b/t for 14 ticks covers 6.350 blocks, keeps that speed on the next tick, then loses vanilla's ground friction (AC-16, AC-17); holding forward through it changes nothing, because H-12 gives the input no acceleration. The same dash toward a wall 3 blocks ahead stops at the wall (AC-19). H-13's air drag keeps 0.98968 of the speed per tick, against vanilla's 0.91 (AC-127). H-14 holds height to 0 blocks over 9 ticks (AC-20). H-15 removes the 0.2 b/t sprint boost. After every case the server's position equals the client's, and the server logs no "moved too quickly" or "moved wrongly": these speeds stay far below the 10 blocks per packet that the speed check allows.
