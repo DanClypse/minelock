@@ -42,8 +42,9 @@ public final class SpikeArcElement implements GuiElementRenderState {
 
   private static final com.sun.management.ThreadMXBean THREADS =
       (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-  private static final float RADIUS = 14.9f;
-  private static final float BAND = 0.156f * RADIUS;
+  private static final float RADIUS_S = 0.0469f;
+  private static final float BAND_S = 0.0073f;
+  private static final float OFFSET_S = 0.0083f;
   private static final float SECTION = 33.25f;
   private static final float GAP = 3f;
   private static final int FULL = 0xFFB0ACAB;
@@ -51,10 +52,13 @@ public final class SpikeArcElement implements GuiElementRenderState {
   private static final int TRACK = 0x4D000000;
 
   private final Matrix3x2f pose = new Matrix3x2f();
+  private float radius;
+  private float band;
   private float centerX;
   private float centerY;
   private int lastWidth = -1;
   private int lastHeight = -1;
+  private int lastScreenHeight = -1;
   private @Nullable ScreenRectangle bounds;
 
   private SpikeArcElement() {}
@@ -65,18 +69,25 @@ public final class SpikeArcElement implements GuiElementRenderState {
    * @param guiWidth The GUI width in GUI pixels.
    * @param guiHeight The GUI height in GUI pixels.
    * @param currentPose The extractor's pose.
+   * @param screenHeight The window height in screen pixels.
+   * @param guiScale The GUI scale.
    */
-  public void place(int guiWidth, int guiHeight, Matrix3x2fc currentPose) {
+  public void place(
+      int guiWidth, int guiHeight, Matrix3x2fc currentPose, int screenHeight, int guiScale) {
     long start = System.nanoTime();
     long bytes = THREADS.getCurrentThreadAllocatedBytes();
     pose.set(currentPose);
-    if (guiWidth != lastWidth || guiHeight != lastHeight) {
+    if (guiWidth != lastWidth || guiHeight != lastHeight || screenHeight != lastScreenHeight) {
+      // Sizes are fractions of the screen height, turned into GUI pixels.
+      float s = (float) screenHeight / guiScale;
+      radius = RADIUS_S * s;
+      band = BAND_S * s;
       // Vanilla draws the 15 pixel crosshair at half of w less 15, so its center sits 7.5 further.
       float crossX = (guiWidth - 15) / 2 + 7.5f;
       float crossY = (guiHeight - 15) / 2 + 7.5f;
       centerX = crossX;
-      centerY = crossY + 0.18f * RADIUS;
-      int outer = (int) Math.ceil(RADIUS + BAND);
+      centerY = crossY + OFFSET_S * s;
+      int outer = (int) Math.ceil(radius + band);
       bounds =
           new ScreenRectangle(
                   (int) Math.floor(centerX - outer),
@@ -86,6 +97,7 @@ public final class SpikeArcElement implements GuiElementRenderState {
               .transformMaxBounds(pose);
       lastWidth = guiWidth;
       lastHeight = guiHeight;
+      lastScreenHeight = screenHeight;
     }
     extractNanos += System.nanoTime() - start;
     allocatedBytes += THREADS.getCurrentThreadAllocatedBytes() - bytes;
@@ -95,9 +107,9 @@ public final class SpikeArcElement implements GuiElementRenderState {
   public void buildVertices(VertexConsumer consumer) {
     long start = System.nanoTime();
     long bytes = THREADS.getCurrentThreadAllocatedBytes();
-    float outer = RADIUS + BAND / 2;
-    float inner = RADIUS - BAND / 2;
-    float trackInner = outer - 0.4f * BAND;
+    float outer = radius + band / 2;
+    float inner = radius - band / 2;
+    float trackInner = outer - 0.4f * band;
     float left = -(3 * SECTION + 2 * GAP) / 2;
     for (int i = 0; i < 3; i++) {
       float a0 = left + i * (SECTION + GAP);

@@ -64,7 +64,7 @@ public final class ArcSpikeGameTest implements FabricClientGameTest {
         context.waitTicks(400);
         context.runOnClient(mc ->
             LOG.info(
-                "SPIKE54 quads={} feather={} frames={} build={} us/frame extract={} us/frame alloc={} bytes",
+                "SPIKE54 quads={} frames={} build={} us/frame extract={} us/frame alloc={} bytes",
                 quads,
                 SpikeArcElement.frames,
                 SpikeArcElement.buildNanos / 1000.0 / SpikeArcElement.frames,

@@ -21,7 +21,13 @@ abstract class SpikeGuiMixin {
                   "Lnet/minecraft/client/gui/Gui;extractCrosshair(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
               shift = At.Shift.AFTER))
   private void minelock$arc(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
-    SpikeArcElement.INSTANCE.place(graphics.guiWidth(), graphics.guiHeight(), graphics.pose());
+    var window = net.minecraft.client.Minecraft.getInstance().getWindow();
+    SpikeArcElement.INSTANCE.place(
+        graphics.guiWidth(),
+        graphics.guiHeight(),
+        graphics.pose(),
+        window.getHeight(),
+        window.getGuiScale());
     ((SpikeGuiGraphicsAccessor) graphics)
         .minelock$guiRenderState()
         .addGuiElement(SpikeArcElement.INSTANCE);
