@@ -3,3 +3,9 @@
 base {
   archivesName = "${mod_id}-common"
 }
+
+// Gson comes with Minecraft at runtime, so it is compile only and never bundled.
+dependencies {
+  compileOnly "com.google.code.gson:gson:${gson_version}"
+  testImplementation "com.google.code.gson:gson:${gson_version}"
+}
