@@ -133,12 +133,12 @@ Crouching at sprint speed or faster, or on a slope, slides along the ground with
 
 - AC-42: Given a sprinting player on flat ground (5.61 b/s), when they crouch, then they slide: their speed falls more slowly than a walking player's on release of all keys, and their pose is crouched.
 - AC-43: Given a player slower than 5.5 b/s on flat ground, when they crouch, then they crouch and do not slide.
-- AC-44: Given a slide, then friction stays low for 12 ticks after a slide from walking or sprinting, 15 ticks after landing or mantling, and 20 ticks after a dash slide, then rises to the flat ground friction of PARITY (sliding, friction rows).
+- AC-44: Given a slide on flat ground with no movement key held, then it loses 1.24% of its speed per tick for 12 ticks after a slide from walking or sprinting, 0.94% per tick for 15 ticks after landing or mantling, and 3.4% per tick for 20 ticks after a dash slide; after that, 15% per tick until it ends (AC-45); each rate within 10%, whatever MineLock's ground friction is (PARITY, sliding, friction on flat ground: measured after a landing, a dash slide and a slide started by pressing crouch again, and the walking and sprinting rate taken as the last one's, which also lasts 0.6 s; [#26](https://github.com/DanClypse/minelock/issues/26)).
 - AC-45: Given a slide whose speed falls below 2.74 b/s, then the slide ends and the player crouches (PARITY, slide ends below 170 u/s, times `s`).
 - AC-46: Given a player sliding down a slope, then they gain speed: 0.0202 b/t² on a 5° slope up to 0.0343 b/t² on a 45° slope, up to 0.967 to 1.209 b/t (PARITY, acceleration downhill, times `s`). A slope is a run of stairs, slabs or other steps that descends in the direction of travel; its angle is the run's average.
 - AC-47: Given a slide that leaves a slope onto flat ground, then the low friction timer is set to 12 ticks.
 - AC-48: Given a slide, when the player releases crouch, then the slide ends within 1 tick.
-- AC-49: Given an airborne player holding crouch, when they land faster than 5.5 b/s, then they slide on the landing tick (slide storage).
+- AC-49: Given an airborne player holding crouch, when they land faster than 5.5 b/s, then they slide on the landing tick with the horizontal speed they landed with (slide storage; PARITY, sliding behavior, measured).
 - AC-50: Given a player who ended a slide, when they slide again within 17 ticks, then nothing happens (PARITY, time between slides; pending, meaning inferred).
 
 #### REQ-SLIDE-03: Crouch glide
