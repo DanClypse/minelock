@@ -46,6 +46,18 @@ public final class TravelSpikeGameTest implements FabricClientGameTest {
       });
       report(context, server, name, "ground dash", trace(context, 24));
 
+      // Ground dash holding forward: H-12 must stop input acceleration.
+      start(context, server, name);
+      context.getInput().holdKey(options -> options.keyUp);
+      context.runOnClient(mc -> {
+        SpikeState.dashX = 0;
+        SpikeState.dashZ = 0.4536;
+        SpikeState.dashTicks = 14;
+      });
+      List<double[]> held = trace(context, 16);
+      context.getInput().releaseKey(options -> options.keyUp);
+      report(context, server, name, "ground dash holding forward", held);
+
       // Dash into a wall 3 blocks ahead.
       start(context, server, name);
       server.runCommand("fill -2 -60 4 2 -57 4 minecraft:stone");
