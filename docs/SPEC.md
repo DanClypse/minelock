@@ -312,7 +312,7 @@ Mockup: [docs/mockups/camera-framing.svg](mockups/camera-framing.svg).
 
 > Controls: Deadlock's default keys where they do not break Minecraft's own, all rebindable in Minecraft's controls screen, with hold or toggle options.
 
-Dash is vanilla's sprint key and crouch is vanilla's sneak key, so MineLock adds no key on top of vanilla's defaults and none conflicts. While mechanics are on, sprinting is automatic and the sprint key dashes; on a server without MineLock it sprints, as in vanilla. Deadlock's positions (dash on Left Shift, crouch on Left Ctrl) are vanilla's two keys swapped, which MineLock offers and never forces.
+Dash is vanilla's sprint key and crouch is vanilla's sneak key, so MineLock adds no movement key of its own and none conflicts with vanilla's defaults. While mechanics are on, sprinting is automatic and the sprint key dashes; on a server without MineLock it sprints, as in vanilla. Deadlock's positions (dash on Left Shift, crouch on Left Ctrl) are vanilla's two keys swapped, which MineLock offers and never forces.
 
 | Action                                       | Vanilla default | Deadlock layout | Key              | Notes                                                     |
 | -------------------------------------------- | --------------- | --------------- | ---------------- | --------------------------------------------------------- |
@@ -322,7 +322,22 @@ Dash is vanilla's sprint key and crouch is vanilla's sneak key, so MineLock adds
 | Swap shoulder                                | O               | O               | MineLock's own   |                                                           |
 | Perspective                                  | F5              | F5              | vanilla's        | over the shoulder joins the cycle                         |
 
-- AC-99: Given a start of the game with vanilla's sprint on Left Ctrl and sneak on Left Shift and the client option `controls.offerDeadlockLayout` on, when the title screen first shows, then a screen offers Deadlock's layout with three buttons: "Swap" puts sprint (dash) on Left Shift and sneak (crouch) on Left Ctrl, with no conflict in the controls screen; "Keep vanilla keys" leaves the keys and offers again at the next start; "Don't show again" leaves the keys and turns `controls.offerDeadlockLayout` off. Given either key bound elsewhere, or the option off, then no offer shows.
+- AC-99: Given a start of the game with vanilla's sprint on Left Ctrl and sneak on Left Shift and the client option `controls.offerDeadlockLayout` on, when the title screen first shows, then a screen offers Deadlock's layout with three buttons: "Swap" puts sprint (dash) on Left Shift and sneak (crouch) on Left Ctrl, with no conflict in the controls screen, and turns `controls.offerDeadlockLayout` off; "Keep vanilla keys" leaves the keys and offers again at the next start; "Don't show again" leaves the keys and turns `controls.offerDeadlockLayout` off. Given either key bound elsewhere, or the option off, then no offer shows.
+  The offer, in the player's language (English shown):
+
+```text
++------------------------------------------------------------+
+|                   Deadlock's key layout                    |
+|                                                            |
+|   MineLock dashes with Sprint (Left Ctrl) and crouches     |
+|   with Sneak (Left Shift). Deadlock puts dash on Left      |
+|   Shift and crouch on Left Ctrl. Swap the two keys?        |
+|   You can change them later in Controls.                   |
+|                                                            |
+|  [ Swap ]   [ Keep vanilla keys ]   [ Don't show again ]   |
++------------------------------------------------------------+
+```
+
 - AC-100: Given the config screen's restore button, then sprint (dash) returns to Left Ctrl and sneak (crouch) to Left Shift, with no conflict.
 - AC-101: Given any MineLock action, then its key is rebindable in Minecraft's controls screen and the binding persists across restarts: dash and crouch through vanilla's sprint and sneak keys, the shoulder swap through MineLock's own.
 - AC-102: Given vanilla's Sneak set to Toggle, then crouch and slide toggle too.
