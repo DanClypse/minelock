@@ -59,13 +59,13 @@ class PayloadCodecTest {
     assertEquals(2, write(new MineLockPayload.Hello(PayloadCodec.PROTOCOL)).length);
     int correction =
         write(new MineLockPayload.Correction(100_000, 3, MovementMode.GROUND, 0, 0, 0)).length;
-    assertTrue(correction + PACKET_AND_CHANNEL <= 45, "correction " + correction);
+    assertEquals(30, correction);
     int settings =
         write(
                 new MineLockPayload.Settings(
                     PayloadCodec.PROTOCOL, Config.defaults(ConfigSide.SERVER), Map.of()))
             .length;
-    assertTrue(settings + PACKET_AND_CHANNEL <= 150, "settings " + settings);
+    assertEquals(74, settings);
   }
 
   // Yaw goes in 1/65536 turns: any angle maps into 0 to 65535 and back within half a unit.
@@ -104,6 +104,20 @@ class PayloadCodecTest {
           () -> read(bytes),
           () -> "accepted " + Arrays.toString(Arrays.copyOf(bytes, Math.min(bytes.length, 12))));
     }
+  }
+
+  // A lock count above the number of client keys is refused before anything is sized by it.
+  @Test
+  void hugeLockCountIsRefused() {
+    byte[] settings =
+        write(
+            new MineLockPayload.Settings(
+                PayloadCodec.PROTOCOL, Config.defaults(ConfigSide.SERVER), Map.of()));
+    byte[] bytes = Arrays.copyOf(settings, settings.length + 4);
+    // Replace the lock count of 0, the last byte, with the varint of Integer.MAX_VALUE.
+    byte[] count = {(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, 0x07};
+    System.arraycopy(count, 0, bytes, settings.length - 1, count.length);
+    assertThrows(MalformedPayloadException.class, () -> read(bytes));
   }
 
   // A settings payload with a value out of its key's range is refused.
