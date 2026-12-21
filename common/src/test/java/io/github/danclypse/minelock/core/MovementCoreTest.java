@@ -1,8 +1,11 @@
 package io.github.danclypse.minelock.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.danclypse.minelock.platform.WorldProbe;
 import org.junit.jupiter.api.Test;
 
 class MovementCoreTest {
@@ -148,5 +151,192 @@ class MovementCoreTest {
     assertThrows(
         IllegalArgumentException.class,
         () -> new StaminaRules(3, 90, Double.NaN, 1, 1, 1, 1, true));
+  }
+
+  // Ground dash
+
+  private static final WorldProbe GROUND = () -> true;
+  private static final WorldProbe AIR = () -> false;
+  private static final double DASH_SPEED = 0.4536;
+
+  private final TickInput input = new TickInput();
+
+  private MovementState joined() {
+    MovementState state = new MovementState();
+    core.join(state);
+    return state;
+  }
+
+  private TickEvent pressDash(MovementState state, double forward, double left, WorldProbe world) {
+    input.forward = forward;
+    input.left = left;
+    input.dashPressed = true;
+    TickEvent event = core.tick(state, input, world);
+    input.dashPressed = false;
+    return event;
+  }
+
+  private double horizontalSpeed(MovementState state) {
+    return Math.hypot(state.velocityX(), state.velocityZ());
+  }
+
+  // AC-16: 14 ticks at a constant 0.4536 b/t cover 6.35 blocks.
+  @Test
+  void groundDashCoversItsDistanceAtConstantSpeed() {
+    MovementState state = joined();
+    input.yawDegrees = 0;
+    assertEquals(TickEvent.DASH_STARTED, pressDash(state, 1, 0, GROUND));
+    double distance = state.velocityZ();
+    for (int tick = 1; tick < 14; tick++) {
+      assertEquals(TickEvent.NONE, core.tick(state, input, GROUND));
+      assertTrue(state.setsVelocity(), "tick " + tick);
+      assertEquals(DASH_SPEED, state.velocityZ(), 1e-4, "tick " + tick);
+      assertEquals(0.0, state.velocityX(), DELTA, "tick " + tick);
+      distance += state.velocityZ();
+    }
+    assertEquals(6.35, distance, 0.01);
+    core.tick(state, input, GROUND);
+    assertEquals(MovementMode.GROUND, state.mode());
+  }
+
+  // AC-16: the speed before the dash does not matter; the dash replaces it.
+  @Test
+  void groundDashReplacesPreviousVelocity() {
+    MovementState state = joined();
+    input.velocityX = 0.6;
+    input.velocityZ = -0.2;
+    pressDash(state, 1, 0, GROUND);
+    assertEquals(0.0, state.velocityX(), DELTA);
+    assertEquals(DASH_SPEED, state.velocityZ(), 1e-4);
+  }
+
+  // AC-16: any key or pair of keys sets the direction, relative to the yaw.
+  @Test
+  void groundDashFollowsKeysAndYaw() {
+    MovementState state = joined();
+    input.yawDegrees = 90;
+    pressDash(state, 1, 0, GROUND);
+    assertEquals(-DASH_SPEED, state.velocityX(), 1e-4);
+    assertEquals(0.0, state.velocityZ(), 1e-9);
+
+    state = joined();
+    input.yawDegrees = 0;
+    pressDash(state, 1, 1, GROUND);
+    double diagonal = DASH_SPEED / Math.sqrt(2);
+    assertEquals(diagonal, state.velocityX(), 1e-4);
+    assertEquals(diagonal, state.velocityZ(), 1e-4);
+    assertEquals(DASH_SPEED, horizontalSpeed(state), 1e-4);
+
+    state = joined();
+    pressDash(state, -1, 0, GROUND);
+    assertEquals(-DASH_SPEED, state.velocityZ(), 1e-4);
+  }
+
+  // AC-16: with no key held but moving, the dash goes along the velocity.
+  @Test
+  void groundDashWithoutKeyFollowsVelocity() {
+    MovementState state = joined();
+    input.velocityX = 0.1;
+    input.velocityZ = 0;
+    assertEquals(TickEvent.DASH_STARTED, pressDash(state, 0, 0, GROUND));
+    assertEquals(DASH_SPEED, state.velocityX(), 1e-4);
+  }
+
+  // AC-17: a held key ends the dash at ground speed in the key's direction.
+  @Test
+  void dashEndsAtGroundSpeedWithKeyHeld() {
+    MovementState state = joined();
+    input.groundSpeed = 0.156;
+    pressDash(state, 1, 0, GROUND);
+    for (int tick = 1; tick < 14; tick++) {
+      core.tick(state, input, GROUND);
+    }
+    input.left = 1;
+    input.forward = 0;
+    core.tick(state, input, GROUND);
+    assertEquals(MovementMode.GROUND, state.mode());
+    assertTrue(state.setsVelocity());
+    assertEquals(0.156, state.velocityX(), DELTA);
+    assertEquals(0.0, state.velocityZ(), DELTA);
+    assertFalse(state.holdsHorizontalSpeed());
+  }
+
+  // AC-17: with no key the dash's velocity carries into the end tick; friction then applies.
+  @Test
+  void dashEndsWithoutDropWithNoKey() {
+    MovementState state = joined();
+    pressDash(state, 1, 0, GROUND);
+    assertTrue(state.holdsHorizontalSpeed());
+    input.forward = 0;
+    for (int tick = 1; tick < 14; tick++) {
+      core.tick(state, input, GROUND);
+      assertTrue(state.holdsHorizontalSpeed(), "tick " + tick);
+    }
+    core.tick(state, input, GROUND);
+    assertEquals(MovementMode.GROUND, state.mode());
+    assertFalse(state.setsVelocity());
+    assertFalse(state.holdsHorizontalSpeed());
+  }
+
+  // AC-18: no key and no speed: no dash, no stamina spent, no failed feedback.
+  @Test
+  void noDashWithoutDirection() {
+    MovementState state = joined();
+    input.velocityX = 0.002;
+    input.velocityZ = 0;
+    assertEquals(TickEvent.NONE, pressDash(state, 0, 0, GROUND));
+    assertEquals(MovementMode.GROUND, state.mode());
+    assertEquals(3.0, state.stamina(), 0.0);
+    assertEquals(TickEvent.NONE, pressDash(state, 0, 0, AIR));
+    assertEquals(3.0, state.stamina(), 0.0);
+  }
+
+  // AC-13: the dash takes its point on the tick it starts.
+  @Test
+  void dashSpendsOnItsFirstTick() {
+    MovementState state = joined();
+    pressDash(state, 1, 0, GROUND);
+    assertEquals(2.0, state.stamina(), DELTA);
+  }
+
+  // AC-14: a dash with too little stamina fails and changes nothing.
+  @Test
+  void dashFailsWithoutStamina() {
+    MovementState state = joined();
+    state.setStamina(0.5);
+    assertEquals(TickEvent.ACTION_FAILED, pressDash(state, 1, 0, GROUND));
+    assertEquals(MovementMode.GROUND, state.mode());
+    assertFalse(state.setsVelocity());
+    assertEquals(0.5 + 1.0 / 90, state.stamina(), DELTA);
+  }
+
+  // A dash press during a dash is ignored: no second dash and no stamina.
+  @Test
+  void dashPressDuringDashIsIgnored() {
+    MovementState state = joined();
+    pressDash(state, 1, 0, GROUND);
+    core.tick(state, input, GROUND);
+    assertEquals(TickEvent.NONE, pressDash(state, 0, 1, GROUND));
+    assertEquals(2, state.dashTick());
+    assertEquals(DASH_SPEED, state.velocityZ(), 1e-4);
+    assertEquals(2.0 + 2.0 / 90, state.stamina(), DELTA);
+  }
+
+  // The ground dash needs ground; the air dash is its own action.
+  @Test
+  void noGroundDashInTheAir() {
+    MovementState state = joined();
+    assertEquals(TickEvent.NONE, pressDash(state, 1, 0, AIR));
+    assertEquals(3.0, state.stamina(), 0.0);
+  }
+
+  // Dash rules follow the speed scale: 10 m times s over 14 ticks.
+  @Test
+  void dashRulesFollowSpeedScale() {
+    assertEquals(0.45357, DashRules.DEFAULTS.groundDashSpeed(), 1e-5);
+    assertEquals(14, DashRules.DEFAULTS.groundDashTicks());
+    assertEquals(10.0 / 14, DashRules.forSpeedScale(1.0).groundDashSpeed(), DELTA);
+    assertThrows(IllegalArgumentException.class, () -> new DashRules(0, 14));
+    assertThrows(IllegalArgumentException.class, () -> new DashRules(0.4, 0));
   }
 }
