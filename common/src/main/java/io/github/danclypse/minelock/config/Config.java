@@ -42,6 +42,32 @@ public final class Config {
   }
 
   /**
+   * Builds a side's config from a value for each of its keys, such as values decoded from a
+   * payload.
+   *
+   * @param side The side.
+   * @param values One value per key of the side, by key name, each one the key {@link
+   *     ConfigKey#accepts}.
+   * @return The config, with no unknown keys.
+   * @throws IllegalArgumentException When a key is missing, a value is refused, or a name is not a
+   *     key of the side.
+   */
+  public static Config of(ConfigSide side, Map<String, Object> values) {
+    Map<String, Object> checked = new LinkedHashMap<>();
+    for (ConfigKey key : ConfigKeys.of(side)) {
+      Object value = values.get(key.name());
+      if (!key.accepts(value)) {
+        throw new IllegalArgumentException(key.name() + ": " + value + " is not accepted");
+      }
+      checked.put(key.name(), value instanceof List<?> list ? List.copyOf(list) : value);
+    }
+    if (checked.size() != values.size()) {
+      throw new IllegalArgumentException("values hold names that are not " + side + " keys");
+    }
+    return new Config(side, checked, Map.of());
+  }
+
+  /**
    * Gives the side this config belongs to.
    *
    * @return The side.

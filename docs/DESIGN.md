@@ -180,12 +180,12 @@ One channel, `minelock:m`, protocol version 1. Each payload starts with a type b
 
 | Type | Name       | Direction | Fields                                                                                                                                                                      | Size                  |
 | ---- | ---------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| 0    | hello      | C to S    | protocol (varint)                                                                                                                                                           | about 15 bytes in all |
-| 1    | settings   | S to C    | protocol, every server key and locked client key, in a fixed order                                                                                                          | about 150 bytes, once |
-| 2    | action     | C to S    | client tick (varint), action (byte: every action, and every slide or mantle start and end), direction yaw (short, 1/65536 turns), flags (byte: crouch, jump, sideways sign) | about 22 bytes in all |
-| 3    | correction | S to C    | client tick, stamina, counters, timers, state id                                                                                                                            | about 40 bytes, rare  |
+| 0    | hello      | C to S    | protocol (varint)                                                                                                                                                           | 14 bytes in all       |
+| 1    | settings   | S to C    | protocol, every server key and locked client key, in a fixed order                                                                                                          | 86 bytes in all, once |
+| 2    | action     | C to S    | client tick (varint), action (byte: every action, and every slide or mantle start and end), direction yaw (short, 1/65536 turns), flags (byte: crouch, jump, sideways sign) | 22 bytes in all       |
+| 3    | correction | S to C    | client tick (varint), stamina (double), state id (byte: ground or dash), dash tick (varint), dash direction x and z (doubles); later states add fields with a new protocol  | about 42 bytes, rare  |
 
-"In all" counts the packet id and the channel name. Moves, poses and positions stay in vanilla packets.
+"In all" counts the packet id and the channel name (12 bytes); the settings size is for a server with no locks, and each lock adds its key index and value. Moves, poses and positions stay in vanilla packets.
 
 ### Contracts
 
@@ -471,7 +471,7 @@ The client game tests in this table run on a dedicated server context (`TestDedi
 | ------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------- |
 | Server time per player per tick       | about 0.01 ms steady; at most 0.2 ms on a tick with an action; average at most 0.05 ms         | AC-122         |
 | Client time per frame, HUD and camera | arc about 0.05 ms, camera rays about 0.05 ms; at most 0.2 ms in all at 3440x1440               | AC-123         |
-| Packets                               | at most 1 action payload per tick, about 22 bytes; none at rest; settings about 150 bytes once | AC-124         |
+| Packets                               | at most 1 action payload per tick, 22 bytes; none at rest; settings about 90 bytes once        | AC-124         |
 | Allocations                           | none per tick in `MovementCore`, `ActionValidator`, `SpeedEnvelope`; none per frame in the arc | AC-122, AC-123 |
 | World queries                         | at most 8 collision queries per player per tick (ground, wall, ledge, slope)                   | AC-122         |
 
