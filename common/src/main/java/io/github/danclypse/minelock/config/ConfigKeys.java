@@ -148,6 +148,10 @@ public final class ConfigKeys {
   public static final ConfigKey.Bool A11Y_NO_FOV_CHANGE =
       clientBool("a11y.noFovChange", false, true);
 
+  /** Whether the game offers Deadlock's key layout while sprint and sneak sit on vanilla's keys. */
+  public static final ConfigKey.Bool CONTROLS_OFFER_DEADLOCK_LAYOUT =
+      clientBool("controls.offerDeadlockLayout", true, false);
+
   /** The server's keys, in file order. */
   public static final List<ConfigKey> SERVER_KEYS =
       List.of(
@@ -193,7 +197,8 @@ public final class ConfigKeys {
           A11Y_SHAPE_CUES,
           A11Y_REDUCE_CAMERA_MOTION,
           A11Y_REDUCE_SHAKE,
-          A11Y_NO_FOV_CHANGE);
+          A11Y_NO_FOV_CHANGE,
+          CONTROLS_OFFER_DEADLOCK_LAYOUT);
 
   private ConfigKeys() {}
 
