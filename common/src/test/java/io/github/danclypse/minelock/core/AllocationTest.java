@@ -2,13 +2,14 @@ package io.github.danclypse.minelock.core;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.danclypse.minelock.platform.WorldProbe;
 import java.lang.management.ManagementFactory;
 import org.junit.jupiter.api.Test;
 
 class AllocationTest {
-  // RISK-20: the stamina tick and spend allocate nothing.
+  // RISK-20: the movement tick allocates nothing, with dashes starting and ending.
   @Test
-  void staminaTickAllocatesNothing() {
+  void movementTickAllocatesNothing() {
     com.sun.management.ThreadMXBean threads =
         (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
     MovementCore core = new MovementCore(StaminaRules.DEFAULTS);
@@ -24,11 +25,14 @@ class AllocationTest {
   }
 
   private static void run(MovementCore core, MovementState state, int ticks) {
+    TickInput input = new TickInput();
+    WorldProbe ground = () -> true;
+    input.forward = 1;
+    input.groundSpeed = 0.156;
     for (int i = 0; i < ticks; i++) {
-      core.tickStamina(state);
-      if (i % 30 == 0) {
-        core.spend(state, Action.DASH, false);
-      }
+      input.yawDegrees = i % 360;
+      input.dashPressed = i % 30 == 0;
+      core.tick(state, input, ground);
     }
   }
 }
