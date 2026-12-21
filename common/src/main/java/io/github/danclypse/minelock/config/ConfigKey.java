@@ -46,6 +46,14 @@ public sealed interface ConfigKey
   Object defaultValue();
 
   /**
+   * Tells whether a value is one this key accepts as it is, without clamping.
+   *
+   * @param value A value, such as one decoded from a payload.
+   * @return True when it has the key's type and lies in its range.
+   */
+  boolean accepts(Object value);
+
+  /**
    * Turns a JSON value from the file into a value this key accepts.
    *
    * @param json The value in the file.
@@ -74,6 +82,11 @@ public sealed interface ConfigKey
   record Bool(String name, ConfigSide side, Boolean defaultValue, boolean lockable)
       implements ConfigKey {
     @Override
+    public boolean accepts(Object value) {
+      return value instanceof Boolean;
+    }
+
+    @Override
     public Object read(JsonElement json, List<String> issues) {
       if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isBoolean()) {
         return json.getAsBoolean();
@@ -100,6 +113,11 @@ public sealed interface ConfigKey
    */
   record Int(String name, ConfigSide side, Integer defaultValue, int min, int max, boolean lockable)
       implements ConfigKey {
+    @Override
+    public boolean accepts(Object value) {
+      return value instanceof Integer number && number >= min && number <= max;
+    }
+
     @Override
     public Object read(JsonElement json, List<String> issues) {
       if (!isFiniteNumber(json)) {
@@ -136,6 +154,11 @@ public sealed interface ConfigKey
   record Decimal(
       String name, ConfigSide side, Double defaultValue, double min, double max, boolean lockable)
       implements ConfigKey {
+    @Override
+    public boolean accepts(Object value) {
+      return value instanceof Double number && number >= min && number <= max;
+    }
+
     @Override
     public Object read(JsonElement json, List<String> issues) {
       if (!isFiniteNumber(json)) {
@@ -181,6 +204,11 @@ public sealed interface ConfigKey
     }
 
     @Override
+    public boolean accepts(Object value) {
+      return value instanceof String word && choices.contains(word);
+    }
+
+    @Override
     public Object read(JsonElement json, List<String> issues) {
       if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
         String word = json.getAsString();
@@ -213,6 +241,20 @@ public sealed interface ConfigKey
     @Override
     public List<String> defaultValue() {
       return List.of();
+    }
+
+    @Override
+    public boolean accepts(Object value) {
+      if (!(value instanceof List<?> names) || names.stream().distinct().count() != names.size()) {
+        return false;
+      }
+      for (Object keyName : names) {
+        if (!(keyName instanceof String text)
+            || !ConfigKeys.find(ConfigSide.CLIENT, text).map(ConfigKey::lockable).orElse(false)) {
+          return false;
+        }
+      }
+      return true;
     }
 
     @Override
