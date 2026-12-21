@@ -85,6 +85,7 @@ Use `--draft` when you want early feedback on direction. Report the PR URL to th
 
 - Before review starts (no comments yet): `git fetch origin && git rebase origin/main`, then `git push --force-with-lease`.
 - During review: `git fetch origin && git merge origin/main`, then `git push`. No force pushes, so reviewers keep their place.
+- Exception: a stacked branch whose base PR was just squash-merged. Never merge `main` into it: the squash commit repeats the base's changes in a new form, so the merge conflicts or duplicates text. Move it with `git rebase --onto` as section 8 says, even during review.
 - Conflicts: resolve to what the code should be with both changes, run the full check, then continue. Lock files: take `main`'s copy and reinstall (`git checkout --theirs package-lock.json && npm install` during a merge; during a rebase the sides swap, so use `--ours`).
 
 ## 7. Review feedback

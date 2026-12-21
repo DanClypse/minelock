@@ -64,12 +64,24 @@ A feel test ends with a short checklist for the owner in a PR comment: one line 
 4. Prism ignores command line launches while its window is open. Close it first only if `CLAUDE.local.md` allows it; otherwise ask the owner to close it.
 5. Launch from the command line with the Prism executable from `CLAUDE.local.md`: `--launch <instance id>` and, if set, `--profile <account profile>`. Confirm the flags with `--help` for the installed version.
 6. Read `logs/latest.log` in the instance for the load line, errors and mixin failures.
-7. Screens the command line cannot reach (Prism dialogs, the game itself) need computer use, only if `COMPUTER_USE` is yes and only for Prism and MineLock test runs. Otherwise ask the owner to do the step.
+7. Screens the command line cannot reach (Prism dialogs, the game itself) need computer use, only if `COMPUTER_USE` is yes and only for Minecraft, Prism, OBS and our own tools, never Deadlock. Otherwise ask the owner to do the step.
 8. Leave the clone in place for the owner's feel tests; delete clones only when the owner asks.
 
 ## Dedicated server (level 8)
 
 Only if `EULA_FOR_TEST_SERVERS` is yes: a server folder under `run/` or `.local/`, never committed, started with the JDK from `CLAUDE.local.md`, `eula.txt` set to true for that test server only, the built jar in its `mods` folder.
+
+## Deadlock measurements
+
+Parity values that no source gives are measured in Deadlock by the owner, by hand, under the rules in `.claude/rules/minelock.md` (Research and Valve's terms). Automate everything around the game, never the playing.
+
+1. Each measurement is a `question` issue assigned to the owner, naming the value it decides and its current estimate.
+2. Setup is a `minelock_*.cfg` that the owner runs with `exec`: it sets the hero, cheats, position (`setpos`), view (`setang`) and overlays, and may bind keys to those setup commands. Loading the map is a step of its own, since commands after `map` in the same cfg run before the level loads. `tools/parity/README.md` lists the cfgs and what the probes established. Never a bind or alias that performs movement. Cfgs live only in `game\citadel\cfg` under `DEADLOCK_DIR`, and each one created is listed in `CLAUDE.local.md`.
+3. The issue gets a numbered checklist: which cfg to run, which move to do by hand, how many repetitions, and where to save the recording or screenshots (`.local/reference/measurements/<issue>/`).
+4. With the launch options `-console -condebug` (set by the owner in Steam), console output lands in `console.log`; read it, never write it.
+5. Key timing comes from `tools/parity/keys.ps1`, which the owner starts before recording; it logs only the movement keys, the keypad keys and the recording hotkeys, and the start hotkey ties the log to the video's first frame.
+6. Recordings, screenshots, the key log and the console log are read outside the game with our own tools (`tools/parity/`, ffmpeg, OCR, image analysis). Raw captures and per frame data stay in `.local/`; only summarized values (median, spread, number of runs) go into `docs/PARITY.md`, as "measured", citing the issue.
+7. A measurement that lands is processed the same day: one PR per issue updates `docs/PARITY.md` and the spec's values, and the issue is closed with the numbers in a comment.
 
 ## Evidence
 

@@ -9,7 +9,7 @@ MineLock is a Minecraft mod (id `minelock`) that brings Deadlock's universal mov
 Rules that every contributor follows, written for agents but binding on everyone:
 
 - [.claude/rules/minecraft.md](.claude/rules/minecraft.md): engineering rules (verify every API in the decompiled sources, `common` plus loader modules, no runtime dependencies, mixin order, sides and threads, server authority, render API only, stable contracts, build and versions).
-- [.claude/rules/minelock.md](.claude/rules/minelock.md): scope, the research limits that Valve's terms set, camera and controls, multiplayer and configuration, interface parity, and how the spec, design and roadmap are defined.
+- [.claude/rules/minelock.md](.claude/rules/minelock.md): scope, the research limits that Valve's terms set (in Deadlock, setup cfgs, a passive key log and reading captures are automated; playing never is), camera and controls, multiplayer and configuration, interface parity, and how the spec, design and roadmap are defined.
 - [.claude/rules/java.md](.claude/rules/java.md): Javadoc, packages, comments and tests in Java.
 - [.claude/skills/mod-testing/SKILL.md](.claude/skills/mod-testing/SKILL.md): test levels, the movement course, Prism Launcher and server runs, and the evidence a PR needs.
 
@@ -21,7 +21,7 @@ Machine specific values (launcher paths, JDK, local permissions) go in an untrac
 2. Defining the mod: prior art, `docs/PARITY.md` with the spec PR, the design PR, then the roadmap in GitHub.
 3. The current milestone's tasks: the next task is the first open, unblocked one without an open PR, one task per branch and PR. While PRs wait for review, take independent tasks or stack dependent ones (`Depends on #N`, at most 3 deep).
 
-Questions that should not block work become issues labeled `question` with the proposed default. Feedback on how a mechanic feels becomes one issue per point before values change, and `docs/PARITY.md` changes in the same PR as the values.
+Questions that should not block work become issues labeled `question` with the proposed default. Measurements or captures only the maintainer can provide are `question` issues assigned to the maintainer, never to-do lists in docs: the doc marks the value as estimated and links the issue. Feedback on how a mechanic feels becomes one issue per point before values change, and `docs/PARITY.md` changes in the same PR as the values.
 
 Decisions that only the maintainer makes: repository settings, merges, tags and releases, publishing to Modrinth or CurseForge, license questions, reacting to a similar existing mod, requirement changes, and anything irreversible outside the project folder.
 
@@ -50,6 +50,7 @@ Once per repository, and again whenever `.github/required-checks.txt` changes, a
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `npm run check`                                    | Everything below. CI runs it on every PR.                                                                 |
 | `npm run check:kit`                                | ESLint (JavaScript), Prettier, text style, kit tests in `tools/test/`                                     |
+| `npm run test:parity`                              | Tests of the Deadlock measurement tools in `tools/parity/` (dev only)                                     |
 | `npm run check:project`                            | `./gradlew check`: Spotless, javac (warnings and missing Javadoc fail), JUnit, headless server game tests |
 | `npm run format`                                   | Prettier on Markdown, JSON, YAML and JavaScript                                                           |
 | `./gradlew spotlessApply`                          | Format Java                                                                                               |
@@ -75,7 +76,7 @@ The diagram is in [docs/flows/contribution.md](docs/flows/contribution.md).
 6. **Review.** Answer feedback with new commits on the same branch.
 7. **Merge.** A maintainer squash merges. Then everyone: `git switch main && git pull`, delete the branch, start the next change from `main`. Never reuse a merged branch.
 
-**Stacked PRs.** A change that needs an unmerged change branches from it and says `Depends on #N`. After the base PR merges, move the stacked branch onto `main` with `git rebase --onto main <old-base-branch> <branch>`, push with `--force-with-lease`, and comment on the PR that you did. This is the one force push allowed during review.
+**Stacked PRs.** A change that needs an unmerged change branches from it and says `Depends on #N`. After the base PR merges, move the stacked branch onto `main` with `git rebase --onto main <old-base-branch> <branch>`, push with `--force-with-lease`, and comment on the PR that you did. This is the one force push allowed during review. Never merge `main` into a stacked branch: the squash commit repeats the base's changes in a new form, so the merge conflicts or duplicates text.
 
 Stuck or something went wrong: [.claude/skills/git-workflow/recovery.md](.claude/skills/git-workflow/recovery.md) covers the common traps with exact commands.
 
@@ -170,7 +171,7 @@ This project started from a Git workflow kit. Its files keep the workflow workin
 
 - `.claude/hooks/`, `.claude/settings.json`, `.claude/required-reading.json` (projects add their own rules to it), `.claude/skills/` (`git-workflow`, `roadmap`, `release`, `diagrams`, `project-setup`)
 - `.husky/`, `commitlint.config.js`, `scripts/check-text.mjs`, `scripts/setup-github.sh`, `.github/required-checks.txt` (projects add their own checks to it)
-- `tools/` (text style rules, ESLint plugin, kit tests), the `pr-meta` and `kit-windows` jobs in `.github/workflows/ci.yml`
+- `tools/` (text style rules, ESLint plugin, kit tests; `tools/parity/`, the Deadlock measurement tools, is MineLock's own), the `pr-meta` and `kit-windows` jobs in `.github/workflows/ci.yml`
 - The `check:kit` and `test:kit` scripts in `package.json`
 
 `tools/test/kit-contract.test.js` fails if an adaptation removes one of these guardrails.
