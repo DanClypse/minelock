@@ -185,6 +185,55 @@ public record ArcGeometry(int sections, double sectionDegrees, double gapDegrees
   }
 
   /**
+   * Tells whether a rectangle touches any part the arc covers in any state: the band from the
+   * innermost edge of the spending overshoot or the dash jump window to the window's outer edge,
+   * across each section, moved by up to the failed action shake each way (AC-136).
+   *
+   * <p>Coordinates are fractions of S from the crosshair center, y downward. The rectangle is
+   * checked on a grid of 65 by 65 points, finer than a quarter of a GUI pixel for vanilla's attack
+   * indicator; it allocates nothing.
+   *
+   * @param left Left edge.
+   * @param top Top edge.
+   * @param right Right edge, at least {@code left}.
+   * @param bottom Bottom edge, at least {@code top}.
+   * @return True when a point of the rectangle lies on the arc.
+   */
+  public boolean touches(double left, double top, double right, double bottom) {
+    double inner =
+        Math.min(outerRadius() - thickness(ArcAnimation.OVERSHOOT), windowRadius(false, 1));
+    double outer = windowRadius(true, 1);
+    int steps = 64;
+    for (int i = 0; i <= steps; i++) {
+      double x = left + (right - left) * i / steps;
+      for (int j = 0; j <= steps; j++) {
+        double y = top + (bottom - top) * j / steps - centerBelow();
+        for (int side = -1; side <= 1; side++) {
+          if (onBand(x + side * ArcAnimation.SHAKE_AMPLITUDE, y, inner, outer)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  private boolean onBand(double x, double y, double inner, double outer) {
+    double radius = Math.hypot(x, y);
+    if (radius < inner || radius > outer) {
+      return false;
+    }
+    // Degrees from straight down, negative to the left, as the sections count them.
+    double angle = Math.toDegrees(Math.atan2(x, y));
+    for (int section = 0; section < sections; section++) {
+      if (angle >= startDegrees(section) && angle <= endDegrees(section)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Gives how much of a section is filled at a stamina value.
    *
    * @param section Section index, 0 on the left.

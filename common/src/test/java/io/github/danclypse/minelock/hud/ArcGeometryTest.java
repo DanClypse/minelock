@@ -1,6 +1,7 @@
 package io.github.danclypse.minelock.hud;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -102,6 +103,23 @@ class ArcGeometryTest {
     ArcGeometry two = ArcGeometry.of(2, 1.0);
     double outer = 0.0469 + 1.25 * 0.0073 / 2;
     assertEquals(0.0083 + outer * Math.cos(Math.toRadians(5)), two.lowestPoint(), EPSILON);
+  }
+
+  // AC-136: vanilla's attack indicator bar, 16 by 4 GUI pixels from 9.5 below the crosshair
+  // center at 1920x1080, crosses the arc's sides at GUI scale 4 only; its full sprite, 16 tall,
+  // reaches the spending overshoot, with the shake, from scale 2. Below the arc, nothing touches.
+  @Test
+  void attackIndicatorTouches() {
+    ArcGeometry arc = ArcGeometry.of(3, 1.0);
+    for (int scale = 1; scale <= 4; scale++) {
+      double pixel = scale / 1080.0;
+      boolean bar = arc.touches(-8 * pixel, 9.5 * pixel, 8 * pixel, 13.5 * pixel);
+      boolean sprite = arc.touches(-8 * pixel, 9.5 * pixel, 8 * pixel, 25.5 * pixel);
+      assertEquals(scale == 4, bar, "bar at GUI scale " + scale);
+      assertEquals(scale >= 2, sprite, "sprite at GUI scale " + scale);
+    }
+    double below = arc.lowestPoint() + 0.001;
+    assertFalse(arc.touches(-0.03, below, 0.03, below + 0.03));
   }
 
   // REQ-HUD-02, AC-81: fills follow stamina; a new count keeps the fractional stamina.

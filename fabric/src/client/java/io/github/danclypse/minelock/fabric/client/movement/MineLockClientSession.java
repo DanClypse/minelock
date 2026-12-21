@@ -4,6 +4,7 @@ import io.github.danclypse.minelock.config.Config;
 import io.github.danclypse.minelock.config.ConfigKeys;
 import io.github.danclypse.minelock.fabric.MineLockFabric;
 import io.github.danclypse.minelock.fabric.client.MineLockFabricClient;
+import io.github.danclypse.minelock.fabric.client.hud.StaminaArc;
 import io.github.danclypse.minelock.fabric.compat.mc.MineLockPacket;
 import io.github.danclypse.minelock.net.MineLockPayload;
 import io.github.danclypse.minelock.net.PayloadCodec;
@@ -33,6 +34,11 @@ public final class MineLockClientSession {
   private Config clientConfig = MineLockFabricClient.CLIENT_CONFIG;
   private boolean mismatch;
   private boolean droppedOne;
+  private final StaminaArc arc =
+      new StaminaArc(
+          ConfigKeys.STAMINA_MAX.defaultValue(),
+          MineLockFabricClient.CLIENT_CONFIG.get(ConfigKeys.HUD_ARC_SCALE),
+          MineLockFabricClient.CLIENT_CONFIG.get(ConfigKeys.HUD_FADE_WHEN_FULL));
 
   /**
    * Creates the session of a connection, with mechanics off.
@@ -101,6 +107,15 @@ public final class MineLockClientSession {
   }
 
   /**
+   * Gives the connection's stamina arc, which the HUD shows while {@link #mechanicsOn()}.
+   *
+   * @return The arc, the same object for the connection's life.
+   */
+  public StaminaArc arc() {
+    return arc;
+  }
+
+  /**
    * Tells whether the server runs MineLock at another payload protocol.
    *
    * @return True after the server answered with a hello at another protocol.
@@ -112,6 +127,10 @@ public final class MineLockClientSession {
   private void settings(MineLockPayload.Settings received) {
     settings = received;
     clientConfig = received.lock(MineLockFabricClient.CLIENT_CONFIG);
+    arc.configure(
+        received.server().get(ConfigKeys.STAMINA_MAX),
+        clientConfig.get(ConfigKeys.HUD_ARC_SCALE),
+        clientConfig.get(ConfigKeys.HUD_FADE_WHEN_FULL));
     MineLockFabric.LOGGER.info(
         "MineLock server settings received, mechanics {}", mechanicsOn() ? "on" : "off");
   }

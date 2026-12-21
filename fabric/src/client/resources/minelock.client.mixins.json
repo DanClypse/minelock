@@ -2,7 +2,12 @@
   "required": true,
   "package": "io.github.danclypse.minelock.fabric.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["ClientPacketListenerMixin", "MinecraftPackMixin"],
+  "client": [
+    "ClientPacketListenerMixin",
+    "GuiArcMixin",
+    "GuiGraphicsExtractorAccessor",
+    "MinecraftPackMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },
