@@ -7,9 +7,14 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["io.github.danclypse.minelock.fabric.test.SetupGameTest"],
+    "fabric-gametest": [
+      "io.github.danclypse.minelock.fabric.test.SetupGameTest",
+      "io.github.danclypse.minelock.fabric.test.CourseGameTest",
+      "io.github.danclypse.minelock.fabric.test.PayloadGameTest"
+    ],
     "fabric-client-gametest": [
-      "io.github.danclypse.minelock.fabric.test.client.ClientSetupGameTest"
+      "io.github.danclypse.minelock.fabric.test.client.ClientSetupGameTest",
+      "io.github.danclypse.minelock.fabric.test.client.PayloadClientGameTest"
     ]
   },
   "depends": {

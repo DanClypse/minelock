@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500" font-family="monospace">
+<rect width="900" height="500" fill="#2B2B2B"/>
+<text x="450.0" y="36" fill="#fff" font-size="18" text-anchor="middle">MineLock settings</text>
+<text x="450.0" y="58" fill="#aaa" font-size="12" text-anchor="middle">Mockup. Gameplay and Stamina show the values of the server, read only, while connected.</text>
+<rect x="30" y="90" width="170" height="30" fill="#3C3C3C" stroke="#000"/><text x="115" y="110" fill="#fff" font-size="13" text-anchor="middle">Gameplay</text>
+<rect x="30" y="130" width="170" height="30" fill="#3C3C3C" stroke="#000"/><text x="115" y="150" fill="#fff" font-size="13" text-anchor="middle">Stamina</text>
+<rect x="30" y="170" width="170" height="30" fill="#3C3C3C" stroke="#000"/><text x="115" y="190" fill="#fff" font-size="13" text-anchor="middle">Camera</text>
+<rect x="30" y="210" width="170" height="30" fill="#5A5A5A" stroke="#fff"/><text x="115" y="230" fill="#fff" font-size="13" text-anchor="middle">Interface</text>
+<rect x="30" y="250" width="170" height="30" fill="#3C3C3C" stroke="#000"/><text x="115" y="270" fill="#fff" font-size="13" text-anchor="middle">Feedback</text>
+<rect x="30" y="290" width="170" height="30" fill="#3C3C3C" stroke="#000"/><text x="115" y="310" fill="#fff" font-size="13" text-anchor="middle">Controls</text>
+<rect x="30" y="330" width="170" height="30" fill="#3C3C3C" stroke="#000"/><text x="115" y="350" fill="#fff" font-size="13" text-anchor="middle">Accessibility</text>
+<text x="230" y="110" fill="#ddd" font-size="13">Arc size</text><rect x="560" y="90" width="180" height="30" fill="#3C3C3C" stroke="#000"/><rect x="568" y="100" width="164" height="10" fill="#555"/><text x="650" y="110" fill="#fff" font-size="13" text-anchor="middle">1.0</text>
+<text x="230" y="150" fill="#ddd" font-size="13">Arc outline</text><rect x="560" y="130" width="180" height="30" fill="#3C3C3C" stroke="#000"/><rect x="568" y="140" width="164" height="10" fill="#555"/><text x="650" y="150" fill="#fff" font-size="13" text-anchor="middle">On</text>
+<text x="230" y="190" fill="#ddd" font-size="13">Fade when full</text><rect x="560" y="170" width="180" height="30" fill="#3C3C3C" stroke="#000"/><rect x="568" y="180" width="164" height="10" fill="#555"/><text x="650" y="190" fill="#fff" font-size="13" text-anchor="middle">Off</text>
+<text x="752" y="190" fill="#E0B050" font-size="12">locked by server</text>
+<text x="230" y="230" fill="#ddd" font-size="13">Show stamina number</text><rect x="560" y="210" width="180" height="30" fill="#3C3C3C" stroke="#000"/><rect x="568" y="220" width="164" height="10" fill="#555"/><text x="650" y="230" fill="#fff" font-size="13" text-anchor="middle">Off</text>
+<rect x="350.0" y="440" width="200" height="34" fill="#3C3C3C" stroke="#fff"/><text x="450.0" y="462" fill="#fff" font-size="14" text-anchor="middle">Done</text>
+</svg>
