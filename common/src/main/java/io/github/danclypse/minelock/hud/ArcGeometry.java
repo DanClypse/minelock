@@ -10,8 +10,8 @@ package io.github.danclypse.minelock.hud;
  * Sections count from 0 on the left; section {@code i} shows stamina from {@code i} to {@code i +
  * 1}.
  *
- * <p>The band's outer edge stays in place when the fill grows or shrinks (spending) and under the
- * empty track; the dash jump window thickens the band evenly around its middle radius.
+ * <p>The band's outer edge stays in place in every state: when the fill grows or shrinks
+ * (spending), under the empty track, and in the dash jump window, which thickens the band inward.
  *
  * @param sections Sections, one per point of maximum stamina, 1 to 10.
  * @param sectionDegrees Angle of each section, in degrees.
@@ -19,26 +19,29 @@ package io.github.danclypse.minelock.hud;
  * @param scale The client key {@code hud.arcScale}, 0.5 to 2.0 (AC-77).
  */
 public record ArcGeometry(int sections, double sectionDegrees, double gapDegrees, double scale) {
-  /** Arc center below the crosshair center at scale 1, in S (AC-73; PARITY, 12 px at 1440p). */
-  public static final double CENTER_BELOW = 0.0083;
+  /** Arc center below the crosshair center at scale 1, in S (AC-73; PARITY, 1 px at 1440p). */
+  public static final double CENTER_BELOW = 0.0007;
 
-  /** Radius to the middle of the band at scale 1, in S (AC-73; PARITY, 67.5 px at 1440p). */
-  public static final double MIDDLE_RADIUS = 0.0469;
+  /** Radius to the middle of the band at scale 1, in S (AC-73; PARITY, 77.2 px at 1440p). */
+  public static final double MIDDLE_RADIUS = 0.0536;
 
-  /** Band thickness at scale 1, in S (AC-73; PARITY, 10.5 px at 1440p). */
-  public static final double BAND = 0.0073;
+  /** Band thickness at scale 1, in S (AC-73; PARITY, 11.1 px at 1440p). */
+  public static final double BAND = 0.0077;
 
-  /** Angle the sections and gaps share, in degrees, for counts other than 2 and 3 (AC-75). */
-  public static final double SPAN_DEGREES = 106.0;
+  /** Angle the sections and gaps share, in degrees, for every count (AC-74, AC-75). */
+  public static final double SPAN_DEGREES = 91.6;
 
-  /** Gap between sections, in degrees, for every count but 2 (AC-74, AC-75). */
-  public static final double GAP_DEGREES = 3.0;
+  /** Gap between sections, in degrees, for up to 4 sections (AC-74, AC-75). */
+  public static final double GAP_DEGREES = 3.1;
+
+  /** Gap between sections, in degrees, for 5 sections or more (AC-75). */
+  public static final double NARROW_GAP_DEGREES = 2.2;
 
   /** Share of the band, along its outer edge, that the empty track covers (PARITY, colors). */
   public static final double TRACK_SHARE = 0.4;
 
   /** Thickness of the band in the dash jump window, against its normal thickness. */
-  public static final double WINDOW_THICKNESS = 1.25;
+  public static final double WINDOW_THICKNESS = 1.2;
 
   /**
    * Checks the values.
@@ -62,9 +65,8 @@ public record ArcGeometry(int sections, double sectionDegrees, double gapDegrees
   }
 
   /**
-   * Gives the arc for a maximum stamina and a scale: 3 sections of 33.25 degrees with 3 degree gaps
-   * (AC-74), 2 of 39 degrees with a 10 degree gap, and any other count sharing 106 degrees with 3
-   * degree gaps (AC-75).
+   * Gives the arc for a maximum stamina and a scale: the sections share 91.6 degrees with 3.1
+   * degree gaps, or 2.2 degree gaps from 5 sections up (AC-74, AC-75).
    *
    * @param maxPoints Maximum stamina, 1 to 10.
    * @param scale The client key {@code hud.arcScale}, 0.5 to 2.0.
@@ -72,16 +74,9 @@ public record ArcGeometry(int sections, double sectionDegrees, double gapDegrees
    * @throws IllegalArgumentException When a value is outside its range.
    */
   public static ArcGeometry of(int maxPoints, double scale) {
-    return switch (maxPoints) {
-      case 2 -> new ArcGeometry(2, 39.0, 10.0, scale);
-      case 3 -> new ArcGeometry(3, 33.25, GAP_DEGREES, scale);
-      default ->
-          new ArcGeometry(
-              maxPoints,
-              (SPAN_DEGREES - (maxPoints - 1) * GAP_DEGREES) / maxPoints,
-              GAP_DEGREES,
-              scale);
-    };
+    double gapDegrees = maxPoints <= 4 ? GAP_DEGREES : NARROW_GAP_DEGREES;
+    double sectionDegrees = (SPAN_DEGREES - (maxPoints - 1) * gapDegrees) / maxPoints;
+    return new ArcGeometry(maxPoints, sectionDegrees, gapDegrees, scale);
   }
 
   /**
@@ -152,21 +147,21 @@ public record ArcGeometry(int sections, double sectionDegrees, double gapDegrees
   }
 
   /**
-   * Gives the outer and inner radius in the dash jump window, thickened evenly around the middle.
+   * Gives the outer or inner radius in the dash jump window, which thickens the band inward.
    *
    * @param outer True for the outer radius, false for the inner.
    * @param windowBlend {@link ArcAnimation#windowBlend}: 1 in the window, 0 outside it.
    * @return Fraction of S, scaled.
    */
   public double windowRadius(boolean outer, double windowBlend) {
-    double half = BAND / 2 * (1 + (WINDOW_THICKNESS - 1) * windowBlend);
-    return (MIDDLE_RADIUS + (outer ? half : -half)) * scale;
+    return outer
+        ? outerRadius()
+        : outerRadius() - thickness(1 + (WINDOW_THICKNESS - 1) * windowBlend);
   }
 
   /**
    * Gives the lowest point the arc reaches in any state, below the crosshair center: the outer edge
-   * in the dash jump window, where a section crosses straight down, or else at the section end
-   * nearest to it (AC-136).
+   * where a section crosses straight down, or else at the section end nearest to it (AC-136).
    *
    * @return Fraction of S, scaled.
    */

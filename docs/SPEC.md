@@ -237,9 +237,9 @@ The arc's look and timing come from `docs/PARITY.md`, Interface. Mockups: [docs/
 
 The arc keeps Deadlock's proportions to the screen: its sizes are fractions of the screen height, the same at every GUI scale and aspect ratio, as Deadlock draws it. Minecraft's crosshair keeps its own size (15 GUI pixels), so the arc's size against it changes with the GUI scale.
 
-- AC-73: Given any GUI scale (1 to 4 and auto) and window size from 854x480 to 3840x2160, then the arc's center is 0.0083 screen heights below the crosshair center, its middle radius is 0.0469 screen heights and its band 0.0073 screen heights thick, each within one screen pixel, and it is drawn at the screen's real pixel resolution, smoothly, not snapped to the GUI pixel grid (PARITY, stamina arc geometry).
-- AC-74: Given 3 points of maximum stamina, then the arc has 3 sections of 33.25° with 3° gaps, symmetric around straight down, with straight radial ends.
-- AC-75: Given 2 points, then 2 sections of 39° with a 10° gap; given any other count from 1 to 10, then sections share the 106° span with 3° gaps (pending [#14](https://github.com/DanClypse/minelock/issues/14)).
+- AC-73: Given any GUI scale (1 to 4 and auto) and window size from 854x480 to 3840x2160, then the arc's center is 0.0007 screen heights below the crosshair center, its middle radius is 0.0536 screen heights and its band 0.0077 screen heights thick, each within one screen pixel, and it is drawn at the screen's real pixel resolution, smoothly, not snapped to the GUI pixel grid (PARITY, stamina arc geometry).
+- AC-74: Given 3 points of maximum stamina, then the arc has 3 sections of 28.5° with 3.1° gaps, 91.6° in all, symmetric around straight down, with straight radial ends.
+- AC-75: Given any count from 1 to 10 points, then the sections share the 91.6° span, with 3.1° gaps up to 4 points and 2.2° gaps from 5: 2 sections of 44.2°, 4 of 20.6°, 5 of 16.6°, 7 of 11.2° (PARITY, stamina arc geometry; measured for 2, 3, 4, 5 and 7).
 - AC-76: Given first person or the over the shoulder camera, then the arc stays centered under the crosshair.
 - AC-77: Given the client option `hud.arcScale` from 0.5 to 2.0, then every size above scales by it.
 
@@ -252,13 +252,13 @@ The arc keeps Deadlock's proportions to the screen: its sizes are fractions of t
 | Recharging        | the lowest empty section fills from its left end in yellow `#B3A21E`; the rest of it shows the empty track                                 | as stamina refills                                                          |
 | Section completes | the section turns light grey and the next starts                                                                                           | at once                                                                     |
 | Depleted          | empty track everywhere, yellow fill on the lowest section                                                                                  | until refilled                                                              |
-| Dash jump window  | the whole arc turns cyan `#44ADAC` and is drawn 1.25 times thicker, then darkens over 33 ms back to its stamina state                      | ticks 6 through 10 of a ground dash, only when 1 point is left for the jump |
+| Dash jump window  | the whole arc turns cyan `#44ADAC` and is drawn 1.2 times as thick, grown inward, then darkens over 33 ms back to its stamina state        | ticks 6 through 10 of a ground dash, only when 1 point is left for the jump |
 | Empty track       | black at 30% opacity, along the outer 40% of the band                                                                                      | always under the sections                                                   |
 
 - AC-78: Given each state above, when a client game test captures the HUD, then it matches the reviewed reference image for that state at GUI scales 1 to 4.
 - AC-79: Given a dash with less than 1 point left after it, then the arc does not turn cyan.
 - AC-80: Given the spending animation, then its timings hold within one frame at 60 frames per second.
-- AC-81: Given a change of maximum stamina, then the sections redraw at the new count at once, keeping the current fractional stamina (pending [#14](https://github.com/DanClypse/minelock/issues/14)).
+- AC-81: Given a change of maximum stamina, then the sections redraw at the new count at once, keeping the current fractional stamina, cut to the new maximum when that is lower (PARITY, maximum stamina changes). Refill does not count past the maximum, unlike Deadlock's: MineLock's maximum is a server setting that players do not raise in play.
 - AC-82: Given full stamina for any length of time, then the arc stays visible (PARITY, fading: not seen; pending [#15](https://github.com/DanClypse/minelock/issues/15)). The client option `hud.fadeWhenFull` (default off) fades it out over 300 ms after 3 s at full stamina.
 
 #### REQ-HUD-03: Readable on any scene and without color
