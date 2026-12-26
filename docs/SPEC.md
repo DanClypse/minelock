@@ -259,7 +259,7 @@ The arc keeps Deadlock's proportions to the screen: its sizes are fractions of t
 - AC-79: Given a dash with less than 1 point left after it, then the arc does not turn cyan.
 - AC-80: Given the spending animation, then its timings hold within one frame at 60 frames per second.
 - AC-81: Given a change of maximum stamina, then the sections redraw at the new count at once, keeping the current fractional stamina, cut to the new maximum when that is lower (PARITY, maximum stamina changes). Refill does not count past the maximum, unlike Deadlock's: MineLock's maximum is a server setting that players do not raise in play.
-- AC-82: Given full stamina for any length of time, then the arc stays visible (PARITY, fading: not seen; pending [#15](https://github.com/DanClypse/minelock/issues/15)). The client option `hud.fadeWhenFull` (default off) fades it out over 300 ms after 3 s at full stamina.
+- AC-82: Given full stamina for any length of time, then the arc stays visible (PARITY, fading or hiding: none, measured; [#15](https://github.com/DanClypse/minelock/issues/15)). The client option `hud.fadeWhenFull` (default off) fades it out over 300 ms after 3 s at full stamina.
 
 #### REQ-HUD-03: Readable on any scene and without color
 
