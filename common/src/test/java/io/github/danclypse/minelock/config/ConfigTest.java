@@ -27,6 +27,7 @@ class ConfigTest {
     assertEquals("right", client.get(ConfigKeys.CAMERA_SIDE));
     assertEquals(2, client.get(ConfigKeys.CAMERA_SMOOTHING));
     assertFalse(client.get(ConfigKeys.HUD_FADE_WHEN_FULL));
+    assertEquals(5.0, client.get(ConfigKeys.HUD_FADE_DELAY_SECONDS));
   }
 
   // AC-114: a hand edited value outside its range is clamped and reported.
@@ -70,7 +71,7 @@ class ConfigTest {
         "missing keys, using their defaults: camera.distance, camera.smoothing, hud.arcScale,"
             + " hud.arcOutline, hud.fadeWhenFull, hud.showNumber, fx.sounds, fx.particles,"
             + " fx.cameraMotion, a11y.shapeCues, a11y.reduceCameraMotion, a11y.reduceShake,"
-            + " a11y.noFovChange, controls.offerDeadlockLayout",
+            + " a11y.noFovChange, controls.offerDeadlockLayout, hud.fadeDelaySeconds",
         load.issues().get(load.issues().size() - 1));
   }
 

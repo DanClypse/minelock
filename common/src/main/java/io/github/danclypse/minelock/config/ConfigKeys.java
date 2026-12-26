@@ -152,6 +152,13 @@ public final class ConfigKeys {
   public static final ConfigKey.Bool CONTROLS_OFFER_DEADLOCK_LAYOUT =
       clientBool("controls.offerDeadlockLayout", true, false);
 
+  /**
+   * Seconds without spending stamina before the arc fades, with {@link #HUD_FADE_WHEN_FULL} on; it
+   * never fades before stamina is full (AC-82).
+   */
+  public static final ConfigKey.Decimal HUD_FADE_DELAY_SECONDS =
+      new ConfigKey.Decimal("hud.fadeDelaySeconds", CLIENT, 5.0, 0.0, 60.0, true);
+
   /** The server's keys, in file order. */
   public static final List<ConfigKey> SERVER_KEYS =
       List.of(
@@ -198,7 +205,8 @@ public final class ConfigKeys {
           A11Y_REDUCE_CAMERA_MOTION,
           A11Y_REDUCE_SHAKE,
           A11Y_NO_FOV_CHANGE,
-          CONTROLS_OFFER_DEADLOCK_LAYOUT);
+          CONTROLS_OFFER_DEADLOCK_LAYOUT,
+          HUD_FADE_DELAY_SECONDS);
 
   private ConfigKeys() {}
 
